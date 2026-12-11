@@ -7,13 +7,17 @@ Idea: split your history into listening sessions (a gap of --gap-min minutes
 starts a new one). Two artists are connected when they show up in the same
 session. Strength is normalized so huge artists don't connect to everything:
 
-    strength(a, b) = shared_sessions / sqrt(sessions_a * sessions_b)
+    strength(a, b) = shared_sessions / sqrt((sessions_a + 5) * (sessions_b + 5))
 
-Output: data/processed/network.json  (nodes + links, read by web/index.html).
+Output: data/processed/network.json
+  nodes: id, plays, hours, first/peak year, hy (hours per year), sy (sessions per year),
+        tracks (top 15 songs with plays and Spotify track id)
+  links: source, target, strength, shared, y (shared sessions per year)
+The web page uses the per-year numbers for its timeline slider.
 """
 import argparse
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
@@ -35,38 +39,44 @@ def main():
 
     df = pd.read_csv(PROCESSED / "listening_history.csv", parse_dates=["timestamp"])
     df = df.sort_values("timestamp").reset_index(drop=True)
+    df["year"] = df["timestamp"].dt.year
 
     plays = df["artist"].value_counts()
     keep = set(plays[plays >= args.min_plays].index)
     hours = (df.groupby("artist")["ms_played"].sum() / 3.6e6).round(1)
-    df["year"] = df["timestamp"].dt.year
     first_year = df.groupby("artist")["year"].min()
     peak_year = df.groupby(["artist", "year"]).size().reset_index(name="n") \
         .sort_values("n", ascending=False).drop_duplicates("artist").set_index("artist")["year"]
+    hours_year = (df.groupby(["artist", "year"])["ms_played"].sum() / 3.6e6).round(1)
 
     # sessions: new one whenever the gap since the previous play is large
     gap = df["timestamp"].diff() > pd.Timedelta(minutes=args.gap_min)
     df["session"] = gap.cumsum()
 
-    sessions = []
+    sess_count, pair_count = Counter(), Counter()
+    sess_y, pair_y = defaultdict(Counter), defaultdict(Counter)
+    sessions_used = 0
     for _, g in df.groupby("session"):
+        year = int(g["year"].iloc[0])
         artists = [a for a in g["artist"] if a in keep]
         for i in range(0, len(artists), CHUNK):
             s = set(artists[i:i + CHUNK])
-            if len(s) > 1:
-                sessions.append(s)
+            if len(s) < 2:
+                continue
+            sessions_used += 1
+            sess_count.update(s)
+            for a in s:
+                sess_y[a][year] += 1
+            for p in combinations(sorted(s), 2):
+                pair_count[p] += 1
+                pair_y[p][year] += 1
 
-    sess_count, pair_count = Counter(), Counter()
-    for s in sessions:
-        sess_count.update(s)
-        pair_count.update(combinations(sorted(s), 2))
-
-    # normalized strength
     links = []
     for (a, b), n in pair_count.items():
         strength = n / np.sqrt((sess_count[a] + 5) * (sess_count[b] + 5))
         if n >= args.min_shared and strength >= args.min_strength:
-            links.append({"source": a, "target": b, "strength": round(float(strength), 3), "shared": n})
+            links.append({"source": a, "target": b, "strength": round(float(strength), 3),
+                          "shared": n, "y": {str(y): c for y, c in sorted(pair_y[(a, b)].items())}})
 
     # keep only each artist's strongest links (readable graph, smaller file)
     by_node = {}
@@ -80,16 +90,42 @@ def main():
     links = [l for l in links if (l["source"], l["target"]) in kept]
 
     linked = {l["source"] for l in links} | {l["target"] for l in links}
-    nodes = [
-        {"id": a, "plays": int(plays[a]), "hours": float(hours[a]),
-         "first": int(first_year[a]), "peak": int(peak_year[a])}
-        for a in sorted(linked, key=lambda x: -plays[x])
-    ]
-    out = {"nodes": nodes, "links": links,
-           "params": {"gap_min": args.gap_min, "min_plays": args.min_plays, "top_k": args.top_k}}
-    (PROCESSED / "network.json").write_text(json.dumps(out, indent=1))
 
-    print(f"Sessions used: {len(sessions):,}")
+    # top songs per artist (with Spotify track id, from the export's track URI)
+    sub = df[df["artist"].isin(linked)]
+    has_uri = "uri" in sub.columns
+    def track_id(series):
+        if not has_uri:
+            return ""
+        ids = series.dropna().astype(str)
+        ids = ids[ids.str.startswith("spotify:track:")]
+        return ids.mode().iat[0].split(":")[-1] if len(ids) else ""
+    agg = sub.groupby(["artist", "track"]).agg(
+        plays=("ms_played", "size"),
+        id=("uri", track_id) if has_uri else ("ms_played", lambda s: "")).reset_index()
+    per_year = {}
+    for (a, t, y), n in sub.groupby(["artist", "track", "year"]).size().items():
+        per_year.setdefault((a, t), {})[str(y)] = int(n)
+    top_tracks = {}
+    for a, g in agg.groupby("artist"):
+        top = g.sort_values("plays", ascending=False).head(15)
+        top_tracks[a] = [{"t": r.track, "p": int(r.plays), "id": r.id, "y": per_year[(a, r.track)]}
+                         for r in top.itertuples()]
+
+    nodes = []
+    for a in sorted(linked, key=lambda x: -plays[x]):
+        nodes.append({"id": a, "plays": int(plays[a]), "hours": float(hours[a]),
+                      "first": int(first_year[a]), "peak": int(peak_year[a]),
+                      "hy": {str(y): float(h) for y, h in hours_year[a].items()},
+                      "sy": {str(y): c for y, c in sorted(sess_y[a].items())},
+                      "tracks": top_tracks.get(a, [])})
+
+    out = {"years": sorted(int(y) for y in df["year"].unique()),
+           "nodes": nodes, "links": links,
+           "params": {"gap_min": args.gap_min, "min_plays": args.min_plays, "top_k": args.top_k}}
+    (PROCESSED / "network.json").write_text(json.dumps(out, separators=(",", ":")))
+
+    print(f"Sessions used: {sessions_used:,}")
     print(f"Artists considered (>= {args.min_plays} plays): {len(keep):,}")
     print(f"Nodes: {len(nodes):,}   Links: {len(links):,}")
     print("\nStrongest connections in YOUR listening:")

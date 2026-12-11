@@ -18,26 +18,31 @@
         --line:#cfdbe3; --link:#8aa2b1; --ring:#14232c;}
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden}
-svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-svg:active{cursor:grabbing}
-.node{cursor:pointer}
-.node:focus-visible circle{stroke:var(--ring);stroke-width:2.5}
-.label{fill:var(--ink);font-size:11px;pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
-.dim{opacity:.07}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .hdr{position:absolute;top:16px;left:18px;z-index:2;max-width:300px}
 .hdr h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1}
 .hdr p{margin:6px 0 12px;color:var(--muted);font-size:14px}
-.hdr input{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);
+.hdr input[type=text]{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);
   background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
-.hdr input:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
-.legend{position:absolute;left:18px;bottom:18px;z-index:2;display:flex;flex-direction:column;gap:2px;max-width:260px}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.legend{position:absolute;left:18px;bottom:86px;z-index:2;display:flex;flex-direction:column;gap:2px;max-width:260px}
 .legend button{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);
   font:inherit;font-size:13px;text-align:left;padding:4px 6px;border-radius:6px;cursor:pointer}
 .legend button:hover,.legend button[aria-pressed=true]{background:var(--panel)}
-.legend button:focus-visible{outline:2px solid var(--ring)}
 .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.timeline{position:absolute;left:18px;bottom:18px;right:18px;max-width:700px;z-index:2;display:flex;align-items:center;gap:14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+body.open .timeline{right:358px}
+.timeline button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-width:68px}
+.tl-main{flex:1;min-width:0}
+.tl-main input{width:100%;margin:0;accent-color:#4fb3bf}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}
+.timeline output{font-size:20px;font-weight:800;min-width:92px;text-align:right}
+.tl-note{position:absolute;left:18px;bottom:68px;z-index:2;font-size:11px;color:var(--muted)}
 .panel{position:absolute;top:0;right:0;bottom:0;width:340px;z-index:3;background:var(--panel);
   border-left:1px solid var(--line);padding:22px 22px 28px;overflow:auto;
   transform:translateX(100%);transition:transform .22s ease}
@@ -48,7 +53,6 @@ svg:active{cursor:grabbing}
 .panel h3{font-size:15px;font-weight:600;margin:0 0 8px}
 .close{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);
   background:none;color:var(--ink);font-size:18px;cursor:pointer}
-.close:focus-visible,.row:focus-visible{outline:2px solid var(--ring)}
 .row{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;
   padding:7px 8px;border-radius:8px;cursor:pointer}
 .row:hover{background:var(--bg)}
@@ -56,12 +60,47 @@ svg:active{cursor:grabbing}
 .row .c{font-size:12px;color:var(--muted)}
 .bar{height:5px;border-radius:3px;background:var(--line);margin:5px 0 3px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:3px}
+.ext{display:inline-block;margin:0 0 10px;font-size:13px;color:var(--muted)}
+.spark{display:flex;gap:4px;align-items:flex-end;margin:0 0 18px;min-height:56px}
+.sb{flex:1;background:none;border:0;padding:0;color:var(--muted);font:inherit;font-size:10px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.sb i{display:block;width:100%;background:var(--line);border-radius:2px}
+.sb.on i{background:#4fb3bf}
+.sb.on{color:var(--ink)}
+.tracks{margin:0 0 18px;display:flex;flex-direction:column}
+.trk{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
+.trk:hover{background:var(--bg)}
+.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc{color:var(--muted);font-size:12px;flex:none;align-self:center}
+
+.recap{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(5,11,16,.66)}
+.rc-card{position:relative;width:100%;max-width:900px;max-height:92vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;padding:26px 30px 30px}
+.rc-head{display:flex;align-items:center;gap:10px;margin-right:44px}
+.rc-head h2{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.rc-nav{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);
+  font-size:18px;cursor:pointer;flex:none}
+.rc-stats{display:flex;flex-wrap:wrap;gap:8px 32px;margin:14px 0 24px}
+.rc-stats div{display:flex;flex-direction:column}
+.rc-stats b{font-size:22px;font-weight:800;line-height:1.1}
+.rc-stats span{font-size:12px;color:var(--muted)}
+.rc-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:30px;align-items:start}
+.rc-grid h3,.rc-card>h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.rc-grid svg{width:100%;height:auto;display:block;overflow:visible}
+.rc-legend{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:18px 0 22px}
+.rc-legend .ramp{display:block;width:160px;height:8px;border-radius:4px}
+.trk small{color:var(--muted);font-size:12px;margin-left:8px}
+.rc-note{font-size:12px;color:var(--muted);margin:16px 0 0}
+@media (max-width:760px){.rc-grid{grid-template-columns:1fr}.rc-card{padding:20px 18px 24px}.rc-head h2{font-size:24px}}
 .msg{position:absolute;inset:0;display:grid;place-items:center;z-index:4;padding:30px;text-align:center;color:var(--muted)}
 .msg code{color:var(--ink)}
-.msg[hidden]{display:none}
 @media (max-width:700px){
   .panel{top:auto;left:0;width:100%;max-height:48vh;border-left:0;border-top:1px solid var(--line);transform:translateY(100%)}
-  .legend{display:none}
+  .legend,.tl-note{display:none}
+  .timeline{left:10px;right:10px;bottom:10px;gap:8px;padding:8px 10px}
+  body.open .timeline{right:10px;bottom:calc(48vh + 10px)}
+  .timeline output{font-size:16px;min-width:70px}
 }
 @media (prefers-reduced-motion: reduce){.panel{transition:none}}
 </style>
@@ -70,11 +109,40 @@ svg:active{cursor:grabbing}
 <div class="hdr">
   <h1>Hear-Ye</h1>
   <p id="count">Loading your listening map…</p>
-  <input id="search" list="names" placeholder="Find an artist" aria-label="Find an artist" autocomplete="off">
+  <input id="search" type="text" list="names" placeholder="Find an artist" aria-label="Find an artist" autocomplete="off">
   <datalist id="names"></datalist>
 </div>
+<canvas id="map" aria-label="Network of artists you listen to together"></canvas>
 <div class="legend" id="legend" aria-label="Taste clusters"></div>
-<svg id="map" role="img" aria-label="Network of artists you listen to together"></svg>
+<div class="tl-note" id="tlnote" hidden>Circle sizes are relative within each view.</div>
+<div class="timeline" id="timeline" hidden>
+  <button id="play" type="button">Play</button>
+  <div class="tl-main">
+    <input id="year" type="range" min="0" max="0" step="1" value="0" aria-label="Year">
+    <div class="ticks" id="ticks"></div>
+  </div>
+  <output id="yearLabel" for="year">All time</output>
+  <button id="recapBtn" type="button" hidden>Recap</button>
+</div>
+<div class="recap" id="recap" hidden role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+  <div class="rc-card">
+    <button class="close" id="rcClose" type="button" aria-label="Close recap">×</button>
+    <div class="rc-head">
+      <button class="rc-nav" id="rcPrev" type="button" aria-label="Previous year">‹</button>
+      <h2 id="rcTitle"></h2>
+      <button class="rc-nav" id="rcNext" type="button" aria-label="Next year">›</button>
+    </div>
+    <div class="rc-stats" id="rcStats"></div>
+    <div class="rc-grid">
+      <section><h3>Top artists by hours</h3><svg id="rcFunnel" role="img" aria-label="Funnel of your top artists by hours"></svg></section>
+      <section><h3>When you listen</h3><svg id="rcClock" role="img" aria-label="Plays by hour of day"></svg></section>
+    </div>
+    <div class="rc-legend"><span>Less</span><i class="ramp" id="rcRamp"></i><span>More</span></div>
+    <h3>Most played songs</h3>
+    <div class="tracks" id="rcTracks"></div>
+    <p class="rc-note" id="rcNote"></p>
+  </div>
+</div>
 <aside class="panel" id="panel" aria-live="polite"></aside>
 <div class="msg" id="msg" hidden></div>
 
@@ -85,38 +153,40 @@ const OTHER = "#7d8f9b";
 const PATHS = ["../data/processed/network.json","data/network.json","network.json"];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-async function load(){
-  for(const p of PATHS){
+const RECAP_PATHS = ["../data/processed/recap.json","data/recap.json","recap.json"];
+const HEAT = d3.interpolateRgbBasis(["#26466d","#3f6fb5","#7a6fd6","#d86aa5","#f2a65a","#ffe08a"]);
+async function load(paths = PATHS){
+  for(const p of paths){
     try{ const r = await fetch(p); if(r.ok) return await r.json(); }catch(e){}
   }
   throw new Error("not found");
 }
-load().then(init).catch(()=>{
+load().then(init).catch(err=>{
+  console.error(err);
   const m = document.getElementById("msg"); m.hidden = false;
   m.innerHTML = "<div>Could not load <code>network.json</code>.<br>Run <code>python src/build_network.py</code>, then start a local server from the project folder with <code>python -m http.server</code> and open <code>http://localhost:8000/web/</code>.</div>";
   document.getElementById("count").textContent = "No data loaded";
 });
 
 function init(data){
-  const nodes = data.nodes.map(d=>({...d}));
+  const years = Array.isArray(data.years) ? data.years : [];
+  const nodes = data.nodes.map(d=>({...d, hy:d.hy||{}, sy:d.sy||{}, r:0, tr:0}));
   const byId = new Map(nodes.map(n=>[n.id,n]));
-  const links = data.links.filter(l=>byId.has(l.source)&&byId.has(l.target)).map(l=>({...l}));
-  const adj = new Map(nodes.map(n=>[n.id,[]]));
-  links.forEach(l=>{
-    adj.get(l.source).push({id:l.target,strength:l.strength,shared:l.shared});
-    adj.get(l.target).push({id:l.source,strength:l.strength,shared:l.shared});
-  });
+  const links = data.links.filter(l=>byId.has(l.source)&&byId.has(l.target))
+    .map(l=>({source:l.source,target:l.target,strength:l.strength,shared:l.shared,y:l.y||{},
+              a:byId.get(l.source),b:byId.get(l.target)}));
 
-  // ---- clusters: weighted label propagation on the links ----
+  // ---- clusters: weighted label propagation on the all-time links ----
+  const adjAll = new Map(nodes.map(n=>[n.id,[]]));
+  links.forEach(l=>{ adjAll.get(l.a.id).push({id:l.b.id,l}); adjAll.get(l.b.id).push({id:l.a.id,l}); });
   const label = {}; nodes.forEach(n=>label[n.id]=n.id);
   const order = [...nodes].sort((a,b)=>b.plays-a.plays).map(n=>n.id);
   for(let it=0; it<30; it++){
     let changed = false;
     for(const id of order){
       const tally = new Map();
-      for(const e of adj.get(id)){
-        const w = e.strength*Math.sqrt(e.shared);
-        tally.set(label[e.id], (tally.get(label[e.id])||0)+w);
+      for(const e of adjAll.get(id)){
+        tally.set(label[e.id], (tally.get(label[e.id])||0)+e.l.strength*Math.sqrt(e.l.shared));
       }
       if(!tally.size) continue;
       let best = label[id], bw = -1;
@@ -136,141 +206,343 @@ function init(data){
   ranked.forEach((g,i)=>g.forEach(n=>clusterOf.set(n.id,i)));
   const colorOf = n => clusterOf.has(n.id) ? COLORS[clusterOf.get(n.id)] : OTHER;
 
-  document.getElementById("count").textContent =
-    `${nodes.length} artists, ${links.length} connections from your sessions`;
-
-  // ---- drawing ----
-  const svg = d3.select("#map");
-  const root = svg.append("g");
-  const maxH = d3.max(nodes,n=>n.hours);
-  const rad = d3.scaleSqrt().domain([0,maxH]).range([3.5,28]);
-  const labelMin = d3.quantile(nodes.map(n=>n.hours).sort(d3.ascending), 0.85);
-
-  const link = root.append("g").selectAll("line").data(links).join("line")
-    .attr("stroke","var(--link)")
-    .attr("stroke-opacity",d=>0.12+d.strength*0.7)
-    .attr("stroke-width",d=>0.5+d.strength*3);
-
-  const node = root.append("g").selectAll("g").data(nodes).join("g")
-    .attr("class","node").attr("tabindex",0).attr("role","button")
-    .attr("aria-label",d=>`${d.id}, ${d.hours} hours`);
-  node.append("circle").attr("r",d=>rad(d.hours)).attr("fill",colorOf).attr("fill-opacity",.88);
-  node.append("text").attr("class","label").attr("text-anchor","middle")
-    .attr("dy",d=>-rad(d.hours)-4).text(d=>d.id)
-    .style("display",d=>d.hours>=labelMin?null:"none");
-  node.append("title").text(d=>d.id);
-
-  const W = ()=>innerWidth, H = ()=>innerHeight;
+  // ---- layout (computed once; the map stays put while the timeline changes it) ----
+  const rad = d3.scaleSqrt().range([3.5,28]);
+  const maxAll = d3.max(nodes,n=>n.hours);
+  const layoutR = d3.scaleSqrt().domain([0,maxAll]).range([3.5,28]);
   const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d=>d.id)
+    .force("link", d3.forceLink(links.map(l=>({source:l.a,target:l.b,strength:l.strength}))).id(d=>d.id)
       .distance(d=>28+(1-Math.min(1,d.strength*1.6))*110)
       .strength(d=>0.08+d.strength*0.7))
-    .force("charge", d3.forceManyBody().strength(d=>-35-rad(d.hours)*6))
-    .force("collide", d3.forceCollide(d=>rad(d.hours)+2))
+    .force("charge", d3.forceManyBody().strength(d=>-35-layoutR(d.hours)*6))
+    .force("collide", d3.forceCollide(d=>layoutR(d.hours)+2))
     .force("x", d3.forceX(0).strength(0.04))
     .force("y", d3.forceY(0).strength(0.04))
     .stop();
-  for(let i=0;i<300;i++) sim.tick();
+  for(let i=0;i<260;i++) sim.tick();
 
-  function place(){
-    link.attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);
-    node.attr("transform",d=>`translate(${d.x},${d.y})`);
+  // ---- canvas ----
+  const canvas = document.getElementById("map");
+  const ctx = canvas.getContext("2d");
+  let dpr = 1, W = innerWidth, H = innerHeight, t = d3.zoomIdentity;
+  function resize(){
+    dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+    canvas.width = W*dpr; canvas.height = H*dpr; requestDraw();
   }
-  place();
-  sim.on("tick",place).alpha(0.04).restart();
+  addEventListener("resize", resize);
 
-  const zoom = d3.zoom().scaleExtent([0.25,7]).on("zoom",e=>root.attr("transform",e.transform));
-  svg.call(zoom).on("dblclick.zoom",null);
-  function fit(){
-    const xs = nodes.map(n=>n.x), ys = nodes.map(n=>n.y);
-    const [x0,x1] = d3.extent(xs), [y0,y1] = d3.extent(ys);
-    const k = Math.min(0.92*W()/(x1-x0+80), 0.92*H()/(y1-y0+80), 2);
-    svg.call(zoom.transform, d3.zoomIdentity.translate(W()/2,H()/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2));
+  // ---- view state: 0 = all time, 1..n = a single year ----
+  let view = 0, viewEdges = [], nbr = new Map(), labelSet = new Set();
+  let selected = null, hovered = null, pinned = null;
+  const yearOf = ()=> view===0 ? null : String(years[view-1]);
+  const hoursIn = n => view===0 ? n.hours : (n.hy[yearOf()]||0);
+
+  function edge(l){
+    if(view===0) return {s:l.strength, n:l.shared};
+    const y = yearOf(), n = l.y[y]||0;
+    if(n<2) return null;
+    return {s:n/Math.sqrt(((l.a.sy[y]||0)+5)*((l.b.sy[y]||0)+5)), n};
   }
-  fit();
+  function setView(v){
+    view = v;
+    rad.domain([0, d3.max(nodes,hoursIn)||1]);
+    nodes.forEach(n=>{ const h = hoursIn(n); n.tr = h>0 ? rad(h) : 0; });
+    labelSet = new Set([...nodes].sort((a,b)=>hoursIn(b)-hoursIn(a)).slice(0,22).filter(n=>hoursIn(n)>0).map(n=>n.id));
+    viewEdges = []; nbr = new Map(nodes.map(n=>[n.id,[]]));
+    links.forEach(l=>{
+      const e = edge(l); if(!e) return;
+      viewEdges.push({l,e});
+      nbr.get(l.a.id).push({id:l.b.id,...e}); nbr.get(l.b.id).push({id:l.a.id,...e});
+    });
+    const active = nodes.filter(n=>n.tr>0).length;
+    document.getElementById("count").textContent = view===0
+      ? `${nodes.length} artists, ${links.length} connections from your sessions`
+      : `${active} artists you played in ${yearOf()}, ${viewEdges.length} connections`;
+    document.getElementById("tlnote").hidden = !years.length;
+    if(selected) renderPanel(selected, false);
+    requestDraw();
+  }
 
-  node.call(d3.drag()
-    .on("start",(e,d)=>{ if(!e.active) sim.alphaTarget(0.2).restart(); d.fx=d.x; d.fy=d.y; })
-    .on("drag",(e,d)=>{ d.fx=e.x; d.fy=e.y; })
-    .on("end",(e,d)=>{ if(!e.active) sim.alphaTarget(0); d.fx=null; d.fy=null; }));
-
-  // ---- focus / highlight ----
-  let selected = null, hovered = null, pinnedCluster = null;
-  function refresh(){
+  // ---- drawing (animates circle sizes between views) ----
+  let raf = 0;
+  function requestDraw(){ if(!raf) raf = requestAnimationFrame(step); }
+  function step(){
+    raf = 0; let moving = false;
+    for(const n of nodes){
+      const d = n.tr-n.r;
+      if(Math.abs(d)>0.05 && !reduceMotion){ n.r += d*0.22; moving = true; } else n.r = n.tr;
+    }
+    draw(); if(moving) requestDraw();
+  }
+  function draw(){
+    const css = getComputedStyle(document.documentElement);
+    const ink = css.getPropertyValue("--ink").trim(), bg = css.getPropertyValue("--bg").trim();
+    const linkC = css.getPropertyValue("--link").trim(), ring = css.getPropertyValue("--ring").trim();
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.setTransform(dpr*t.k,0,0,dpr*t.k,dpr*t.x,dpr*t.y);
     const f = hovered || selected;
-    const near = f ? new Set([f, ...adj.get(f).map(e=>e.id)]) : null;
-    node.classed("dim", d=>{
-      if(pinnedCluster!==null && clusterOf.get(d.id)!==pinnedCluster) return true;
-      return near ? !near.has(d.id) : false;
-    });
-    link.classed("dim", d=>{
-      if(pinnedCluster!==null && !(clusterOf.get(d.source.id)===pinnedCluster && clusterOf.get(d.target.id)===pinnedCluster)) return true;
-      return near ? !(d.source.id===f || d.target.id===f) : false;
-    });
-    node.select("text").style("display", d=>
-      (d.hours>=labelMin || (near && near.has(d.id)) || d.id===selected) ? null : "none");
+    const near = f ? new Set([f, ...nbr.get(f).map(e=>e.id)]) : null;
+    const cdim = id => pinned!==null && clusterOf.get(id)!==pinned;
+
+    ctx.strokeStyle = linkC; ctx.lineCap = "round";
+    for(const {l,e} of viewEdges){
+      let a = 0.12+e.s*0.7;
+      if(cdim(l.a.id)||cdim(l.b.id)) a *= 0.07;
+      if(f && l.a.id!==f && l.b.id!==f) a *= 0.07;
+      ctx.globalAlpha = a; ctx.lineWidth = 0.5+e.s*3;
+      ctx.beginPath(); ctx.moveTo(l.a.x,l.a.y); ctx.lineTo(l.b.x,l.b.y); ctx.stroke();
+    }
+    for(const n of nodes){
+      if(n.tr===0 && n.r<0.5){            // not active in this view: faint ghost keeps the map's shape
+        ctx.globalAlpha = 0.14; ctx.fillStyle = OTHER;
+        ctx.beginPath(); ctx.arc(n.x,n.y,2.2,0,6.2832); ctx.fill(); continue;
+      }
+      let a = 0.88;
+      if(cdim(n.id) || (near && !near.has(n.id))) a = 0.1;
+      ctx.globalAlpha = a; ctx.fillStyle = colorOf(n);
+      ctx.beginPath(); ctx.arc(n.x,n.y,Math.max(n.r,0.5),0,6.2832); ctx.fill();
+      if(n.id===f){ ctx.globalAlpha = 1; ctx.strokeStyle = ring; ctx.lineWidth = 2/t.k; ctx.stroke(); ctx.strokeStyle = linkC; }
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.font = `600 ${11/t.k}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.lineWidth = 3/t.k; ctx.lineJoin = "round"; ctx.strokeStyle = bg; ctx.fillStyle = ink;
+    for(const n of nodes){
+      if(n.tr===0) continue;
+      const show = labelSet.has(n.id) || n.id===selected || (near && near.has(n.id));
+      if(!show || cdim(n.id) || (near && !near.has(n.id))) continue;
+      const y = n.y-n.r-4/t.k;
+      ctx.strokeText(n.id,n.x,y); ctx.fillText(n.id,n.x,y);
+    }
   }
-  node.on("mouseenter",(e,d)=>{hovered=d.id;refresh();})
-      .on("mouseleave",()=>{hovered=null;refresh();})
-      .on("click",(e,d)=>{e.stopPropagation();select(d.id);})
-      .on("keydown",(e,d)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(d.id);}});
-  svg.on("click",()=>closePanel());
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>requestDraw());
+
+  // ---- zoom, hover, click ----
+  const zoom = d3.zoom().scaleExtent([0.25,7]).on("zoom",e=>{ t = e.transform; requestDraw(); });
+  const sel = d3.select(canvas);
+  sel.call(zoom).on("dblclick.zoom",null);
+  function fit(){
+    const [x0,x1] = d3.extent(nodes,n=>n.x), [y0,y1] = d3.extent(nodes,n=>n.y);
+    const k = Math.min(0.92*W/(x1-x0+80), 0.88*H/(y1-y0+80), 2);
+    sel.call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2-30).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2));
+  }
+  function pick(ev){
+    const [mx,my] = d3.pointer(ev,canvas), [x,y] = t.invert([mx,my]);
+    let best = null, bs = Infinity;
+    for(const n of nodes){
+      if(n.tr===0) continue;
+      const lim = Math.max(n.r,5/t.k)+2/t.k, d = Math.hypot(n.x-x,n.y-y);
+      if(d<lim && d/lim<bs){ best = n; bs = d/lim; }
+    }
+    return best;
+  }
+  canvas.addEventListener("mousemove",e=>{
+    const n = pick(e), id = n?n.id:null;
+    if(id!==hovered){ hovered = id; canvas.style.cursor = id?"pointer":"grab"; requestDraw(); }
+  });
+  canvas.addEventListener("mouseleave",()=>{ if(hovered){hovered=null;requestDraw();} });
+  canvas.addEventListener("click",e=>{ const n = pick(e); n ? select(n.id) : closePanel(); });
 
   // ---- side panel ----
   const panel = d3.select("#panel");
   function select(id){
-    selected = id; refresh();
+    selected = id;
     const n = byId.get(id);
-    const k = Math.max(1.6, d3.zoomTransform(svg.node()).k);
-    const shift = innerWidth>700 ? -170 : 0;
-    const t = d3.zoomIdentity.translate(W()/2+shift/1, H()/2*(innerWidth>700?1:0.6)).scale(k).translate(-n.x,-n.y);
-    (reduceMotion ? svg : svg.transition().duration(500)).call(zoom.transform, t);
-
-    const nb = adj.get(id).slice().sort((a,b)=>b.strength-a.strength).slice(0,8);
-    const top = nb.length ? nb[0].strength : 1;
-    const ci = clusterOf.get(id);
+    const k = Math.max(1.6, t.k), wide = innerWidth>700;
+    const target = d3.zoomIdentity.translate(W/2+(wide?-170:0), H*(wide?0.5:0.3)).scale(k).translate(-n.x,-n.y);
+    (reduceMotion ? sel : sel.transition().duration(500)).call(zoom.transform, target);
+    renderPanel(id, true);
+  }
+  function renderPanel(id){
+    const n = byId.get(id);
+    const nb = nbr.get(id).slice().sort((a,b)=>b.s-a.s).slice(0,8);
+    const top = nb.length ? nb[0].s : 1, ci = clusterOf.get(id);
+    document.body.classList.add("open");
     panel.html("").classed("open",true);
     panel.append("button").attr("class","close").attr("aria-label","Close").text("×").on("click",closePanel);
     panel.append("h2").text(n.id);
+    panel.append("a").attr("class","ext").attr("target","_blank").attr("rel","noopener noreferrer")
+      .attr("href","https://open.spotify.com/search/"+encodeURIComponent(n.id)).text("Find on Spotify");
     const parts = [`${n.hours.toLocaleString()} hours across ${n.plays.toLocaleString()} plays`];
+    if(view>0) parts.push(`${hoursIn(n).toLocaleString()} hours in ${yearOf()}`);
     if(n.first) parts.push(`First played in ${n.first}, most active in ${n.peak}`);
-    panel.append("p").attr("class","meta").html(parts.map(s=>`<span></span>`).join("<br>"))
-      .selectAll("span").data(parts).text(d=>d);
+    const meta = panel.append("p").attr("class","meta");
+    parts.forEach((s,i)=>{ if(i) meta.append("br"); meta.append("span").text(s); });
     const chip = panel.append("div").attr("class","chip");
     chip.append("span").attr("class","dot").style("background",ci!==undefined?COLORS[ci]:OTHER);
     chip.append("span").text(ci!==undefined?clusters[ci].name:"Outside the main clusters");
-    panel.append("h3").text("Heard alongside in your sessions");
-    if(!nb.length) panel.append("p").attr("class","meta").text("No strong connections for this artist yet.");
+    if(years.length){
+      const sp = panel.append("div").attr("class","spark").attr("role","group").attr("aria-label","Hours per year");
+      const mx = d3.max(years,y=>n.hy[y]||0)||1;
+      years.forEach((y,i)=>{
+        const hrs = n.hy[y]||0;
+        const b = sp.append("button").attr("type","button").attr("class","sb"+(view===i+1?" on":""))
+          .attr("title",`${y}: ${hrs} hours`).attr("aria-label",`${y}: ${hrs} hours`).on("click",()=>showYear(i+1));
+        b.append("i").style("height",Math.max(2,36*hrs/mx)+"px");
+        b.append("span").text(y);
+      });
+    }
+    const tk = (n.tracks||[]).map(x=>({...x,c:view===0?x.p:((x.y&&x.y[yearOf()])||0)}))
+      .filter(x=>x.c>0).sort((a,b)=>b.c-a.c).slice(0,15);
+    if(tk.length){
+      panel.append("h3").text(view===0 ? "Most played songs" : `Most played in ${yearOf()}`);
+      const list = panel.append("div").attr("class","tracks");
+      tk.forEach(x=>{
+        const ok = /^[A-Za-z0-9]{22}$/.test(x.id||"");
+        const href = ok ? "https://open.spotify.com/track/"+x.id
+                        : "https://open.spotify.com/search/"+encodeURIComponent(n.id+" "+x.t);
+        const a = list.append("a").attr("class","trk").attr("target","_blank").attr("rel","noopener noreferrer").attr("href",href);
+        a.append("span").attr("class","tn").text(x.t);
+        a.append("span").attr("class","tc").text(x.c+(x.c===1?" play":" plays"));
+      });
+    }
+    panel.append("h3").text(view===0 ? "Heard alongside in your sessions" : `Heard alongside in ${yearOf()}`);
+    if(!nb.length) panel.append("p").attr("class","meta").text(view===0?"No strong connections for this artist yet.":"No strong connections in this year.");
     nb.forEach(e=>{
       const r = panel.append("button").attr("class","row").on("click",()=>select(e.id));
       r.append("div").attr("class","n").text(e.id);
-      const b = r.append("div").attr("class","bar").append("i");
-      b.style("width",(100*e.strength/top)+"%").style("background",colorOf(byId.get(e.id)));
-      r.append("div").attr("class","c").text(`${e.shared} shared sessions`);
+      r.append("div").attr("class","bar").append("i")
+        .style("width",(100*e.s/top)+"%").style("background",colorOf(byId.get(e.id)));
+      r.append("div").attr("class","c").text(`${e.n} shared sessions`);
     });
   }
-  function closePanel(){ selected=null; panel.classed("open",false); refresh(); }
+  function closePanel(){
+    selected = null; document.body.classList.remove("open");
+    panel.classed("open",false); requestDraw();
+  }
+  addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(recapOpen) closeRecap(); else closePanel(); } });
 
-  // ---- legend ----
+  // ---- legend and search ----
   const legend = d3.select("#legend");
   clusters.forEach(c=>{
-    const b = legend.append("button").attr("aria-pressed","false")
-      .on("click",function(){
-        pinnedCluster = pinnedCluster===c.id ? null : c.id;
-        legend.selectAll("button").attr("aria-pressed",(d,i)=>String(pinnedCluster===clusters[i].id));
-        refresh();
-      });
+    const b = legend.append("button").attr("aria-pressed","false").on("click",function(){
+      pinned = pinned===c.id ? null : c.id;
+      legend.selectAll("button").attr("aria-pressed",(d,i)=>String(pinned===clusters[i].id));
+      requestDraw();
+    });
     b.append("span").attr("class","dot").style("background",c.color);
     b.append("span").text(`${c.name} (${c.size})`);
   });
-
-  // ---- search ----
   d3.select("#names").selectAll("option").data(nodes.map(n=>n.id).sort()).join("option").attr("value",d=>d);
   document.getElementById("search").addEventListener("change",e=>{
     const hit = [...byId.keys()].find(k=>k.toLowerCase()===e.target.value.trim().toLowerCase());
     if(hit) select(hit);
   });
-  addEventListener("keydown",e=>{ if(e.key==="Escape") closePanel(); });
+
+  // ---- timeline ----
+  const slider = document.getElementById("year"), yl = document.getElementById("yearLabel");
+  const playBtn = document.getElementById("play"); let timer = null;
+  function showYear(v){ slider.value = v; yl.textContent = v===0 ? "All time" : years[v-1]; setView(v); }
+  function stopPlay(){ clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  if(years.length){
+    document.getElementById("timeline").hidden = false;
+    slider.max = years.length;
+    document.getElementById("ticks").innerHTML = ["All",...years].map(y=>`<span>${y}</span>`).join("");
+    slider.addEventListener("input",()=>{ stopPlay(); showYear(+slider.value); });
+    playBtn.addEventListener("click",()=>{
+      if(timer){ stopPlay(); return; }
+      if(view===0 || view>=years.length) showYear(1);
+      playBtn.textContent = "Pause";
+      timer = setInterval(()=>{ if(view>=years.length){ stopPlay(); return; } showYear(view+1); }, 1500);
+    });
+  }
+
+  // ---- recap card: funnel of top artists + radial listening clock, both on one heat scale ----
+  let recap = null, recapOpen = false;
+  const rcEl = document.getElementById("recap"), recapBtn = document.getElementById("recapBtn");
+  load(RECAP_PATHS).then(r=>{ recap = r; recapBtn.hidden = false; }).catch(()=>{});
+  const fmt = x => Number(x).toLocaleString();
+  const hourName = i => (i%12===0?12:i%12) + (i<12?" am":" pm");
+  const textOn = c => d3.lab(c).l>62 ? "#10202a" : "#ffffff";
+  document.getElementById("rcRamp").style.background =
+    "linear-gradient(90deg,"+[0,.2,.4,.6,.8,1].map(x=>HEAT(x)).join(",")+")";
+
+  function renderRecap(){
+    const key = view===0 ? "all" : String(years[view-1]);
+    const v = recap && recap.views[key]; if(!v) return;
+    const animate = !reduceMotion;
+    document.getElementById("rcTitle").textContent = view===0 ? "All time" : key+" in review";
+
+    const stats = [[fmt(v.hours),"hours"],[fmt(v.plays),"plays"],[fmt(v.artists),"artists"],
+      v.new_artists!==null ? [fmt(v.new_artists),"new to you"] : [fmt(v.tracks),"different songs"]];
+    const st = d3.select("#rcStats").html("");
+    stats.forEach(([a,b])=>{ const d = st.append("div"); d.append("b").text(a); d.append("span").text(b); });
+
+    // funnel: width follows hours (square-root scale so one huge artist doesn't flatten the rest)
+    const fs = d3.select("#rcFunnel"); fs.selectAll("*").remove();
+    const rows = v.top_artists, n = rows.length;
+    if(n){
+      const Wd = 420, rh = 46, gap = 3, cx = Wd/2, top = rows[0].h || 1;
+      fs.attr("viewBox",`0 0 ${Wd} ${n*(rh+gap)}`);
+      const wOf = hrs => 120 + (Wd-120)*Math.sqrt(hrs/top);
+      rows.forEach((r,i)=>{
+        const w0 = wOf(r.h), w1 = i<n-1 ? wOf(rows[i+1].h) : w0*0.8, y0 = i*(rh+gap);
+        const col = HEAT(0.12+0.88*Math.sqrt(r.h/top));
+        const g = fs.append("g").attr("opacity",animate?0:1);
+        g.append("polygon").attr("fill",col)
+          .attr("points",`${cx-w0/2},${y0} ${cx+w0/2},${y0} ${cx+w1/2},${y0+rh} ${cx-w1/2},${y0+rh}`);
+        const max = Math.max(6, Math.floor(w0/8));
+        const name = r.a.length>max ? r.a.slice(0,max-1)+"…" : r.a;
+        g.append("text").attr("x",cx).attr("y",y0+rh/2-3).attr("text-anchor","middle")
+          .attr("fill",textOn(col)).attr("font-size",13).attr("font-weight",600).text(name);
+        g.append("text").attr("x",cx).attr("y",y0+rh/2+12).attr("text-anchor","middle")
+          .attr("fill",textOn(col)).attr("fill-opacity",.85).attr("font-size",11).text(`${fmt(r.h)} hours`);
+        g.append("title").text(`${r.a}: ${fmt(r.h)} hours, ${fmt(r.p)} plays`);
+        if(animate) g.transition().delay(i*70).duration(420).attr("opacity",1);
+      });
+    }
+
+    // clock: 24 equal slices (a pie), colored by plays and stretched by plays (a rose)
+    const cs = d3.select("#rcClock"); cs.selectAll("*").remove();
+    const S = 340, c = S/2, inner = 52, reach = 78, hrs = v.by_hour, mx = d3.max(hrs) || 1;
+    cs.attr("viewBox",`0 0 ${S} ${S}`);
+    const arc = d3.arc().innerRadius(inner).outerRadius(d=>d.or).startAngle(d=>d.a0).endAngle(d=>d.a1)
+      .padAngle(0.025).cornerRadius(2);
+    const g = cs.append("g").attr("transform",`translate(${c},${c})`);
+    hrs.forEach((p,i)=>{
+      const a0 = i*2*Math.PI/24, a1 = (i+1)*2*Math.PI/24, or = inner+8+reach*Math.sqrt(p/mx);
+      const d = {a0,a1,or:animate?inner:or};
+      const path = g.append("path").attr("fill",HEAT(0.1+0.9*Math.sqrt(p/mx))).attr("d",arc(d));
+      path.append("title").text(`${hourName(i)}: ${fmt(p)} plays`);
+      if(animate) path.transition().delay(i*22).duration(650)
+        .attrTween("d",()=>{ const ip = d3.interpolate(inner,or); return t=>arc({a0,a1,or:ip(t)}); });
+    });
+    [0,3,6,9,12,15,18,21].forEach(i=>{
+      const a = i*2*Math.PI/24, R = inner+8+reach+16;
+      g.append("text").attr("x",R*Math.sin(a)).attr("y",-R*Math.cos(a)+4).attr("text-anchor","middle")
+        .attr("fill","var(--muted)").attr("font-size",11).text(i===0?"12a":i<12?i+"a":i===12?"12p":(i-12)+"p");
+    });
+    const peak = hrs.indexOf(d3.max(hrs));
+    g.append("text").attr("text-anchor","middle").attr("y",2).attr("fill","var(--ink)")
+      .attr("font-size",20).attr("font-weight",800).text(d3.max(hrs)>0 ? hourName(peak) : "–");
+    g.append("text").attr("text-anchor","middle").attr("y",20).attr("fill","var(--muted)").attr("font-size",11).text("peak hour");
+
+    const tr = d3.select("#rcTracks").html("");
+    v.top_tracks.forEach(x=>{
+      const ok = /^[A-Za-z0-9]{22}$/.test(x.id||"");
+      const href = ok ? "https://open.spotify.com/track/"+x.id
+                      : "https://open.spotify.com/search/"+encodeURIComponent(x.a+" "+x.t);
+      const a = tr.append("a").attr("class","trk").attr("target","_blank").attr("rel","noopener noreferrer").attr("href",href);
+      const nm = a.append("span").attr("class","tn"); nm.append("span").text(x.t); nm.append("small").text(x.a);
+      a.append("span").attr("class","tc").text(fmt(x.p)+(x.p===1?" play":" plays"));
+    });
+    let note = `Hours of day shown in ${recap.tz}.`;
+    if(v.busiest_day){
+      const dt = new Date(v.busiest_day.d+"T12:00:00");
+      note = `Busiest day: ${dt.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}, ${v.busiest_day.h} hours. ` + note;
+    }
+    document.getElementById("rcNote").textContent = note;
+  }
+  function openRecap(){ if(!recap) return; recapOpen = true; rcEl.hidden = false; renderRecap(); document.getElementById("rcClose").focus(); }
+  function closeRecap(){ recapOpen = false; rcEl.hidden = true; recapBtn.focus(); }
+  function stepYear(dir){ const m = years.length+1; showYear((view+dir+m)%m); renderRecap(); }
+  recapBtn.addEventListener("click",openRecap);
+  document.getElementById("rcClose").addEventListener("click",closeRecap);
+  document.getElementById("rcPrev").addEventListener("click",()=>stepYear(-1));
+  document.getElementById("rcNext").addEventListener("click",()=>stepYear(1));
+  rcEl.addEventListener("click",e=>{ if(e.target===rcEl) closeRecap(); });
+
+  resize(); fit();
+  setView(0); nodes.forEach(n=>n.r = n.tr); requestDraw();
 }
 </script>
 </body>
