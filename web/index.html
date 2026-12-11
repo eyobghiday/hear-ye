@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hear-Ye</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1b24; --panel:#13242f; --ink:#e6eef3; --muted:#8fa6b4;
+  --line:#2a4050; --link:#6f8ea1; --ring:#ffffff;
+  --font:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#edf2f5; --panel:#ffffff; --ink:#14232c; --muted:#5c7280;
+        --line:#cfdbe3; --link:#8aa2b1; --ring:#14232c;}
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden}
+svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+svg:active{cursor:grabbing}
+.node{cursor:pointer}
+.node:focus-visible circle{stroke:var(--ring);stroke-width:2.5}
+.label{fill:var(--ink);font-size:11px;pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.dim{opacity:.07}
+.hdr{position:absolute;top:16px;left:18px;z-index:2;max-width:300px}
+.hdr h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1}
+.hdr p{margin:6px 0 12px;color:var(--muted);font-size:14px}
+.hdr input{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
+.hdr input:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.legend{position:absolute;left:18px;bottom:18px;z-index:2;display:flex;flex-direction:column;gap:2px;max-width:260px}
+.legend button{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);
+  font:inherit;font-size:13px;text-align:left;padding:4px 6px;border-radius:6px;cursor:pointer}
+.legend button:hover,.legend button[aria-pressed=true]{background:var(--panel)}
+.legend button:focus-visible{outline:2px solid var(--ring)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.panel{position:absolute;top:0;right:0;bottom:0;width:340px;z-index:3;background:var(--panel);
+  border-left:1px solid var(--line);padding:22px 22px 28px;overflow:auto;
+  transform:translateX(100%);transition:transform .22s ease}
+.panel.open{transform:none}
+.panel h2{margin:0 36px 4px 0;font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.panel .meta{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.5}
+.panel .chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:18px}
+.panel h3{font-size:15px;font-weight:600;margin:0 0 8px}
+.close{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);
+  background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.close:focus-visible,.row:focus-visible{outline:2px solid var(--ring)}
+.row{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;
+  padding:7px 8px;border-radius:8px;cursor:pointer}
+.row:hover{background:var(--bg)}
+.row .n{font-size:14px}
+.row .c{font-size:12px;color:var(--muted)}
+.bar{height:5px;border-radius:3px;background:var(--line);margin:5px 0 3px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.msg{position:absolute;inset:0;display:grid;place-items:center;z-index:4;padding:30px;text-align:center;color:var(--muted)}
+.msg code{color:var(--ink)}
+.msg[hidden]{display:none}
+@media (max-width:700px){
+  .panel{top:auto;left:0;width:100%;max-height:48vh;border-left:0;border-top:1px solid var(--line);transform:translateY(100%)}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion: reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h1>Hear-Ye</h1>
+  <p id="count">Loading your listening map…</p>
+  <input id="search" list="names" placeholder="Find an artist" aria-label="Find an artist" autocomplete="off">
+  <datalist id="names"></datalist>
+</div>
+<div class="legend" id="legend" aria-label="Taste clusters"></div>
+<svg id="map" role="img" aria-label="Network of artists you listen to together"></svg>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+<div class="msg" id="msg" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+const COLORS = ["#4fb3bf","#e0a458","#9b8be0","#6fcf97","#e07a9b","#6ea8fe","#d4d46a","#d98a5f"];
+const OTHER = "#7d8f9b";
+const PATHS = ["../data/processed/network.json","data/network.json","network.json"];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+async function load(){
+  for(const p of PATHS){
+    try{ const r = await fetch(p); if(r.ok) return await r.json(); }catch(e){}
+  }
+  throw new Error("not found");
+}
+load().then(init).catch(()=>{
+  const m = document.getElementById("msg"); m.hidden = false;
+  m.innerHTML = "<div>Could not load <code>network.json</code>.<br>Run <code>python src/build_network.py</code>, then start a local server from the project folder with <code>python -m http.server</code> and open <code>http://localhost:8000/web/</code>.</div>";
+  document.getElementById("count").textContent = "No data loaded";
+});
+
+function init(data){
+  const nodes = data.nodes.map(d=>({...d}));
+  const byId = new Map(nodes.map(n=>[n.id,n]));
+  const links = data.links.filter(l=>byId.has(l.source)&&byId.has(l.target)).map(l=>({...l}));
+  const adj = new Map(nodes.map(n=>[n.id,[]]));
+  links.forEach(l=>{
+    adj.get(l.source).push({id:l.target,strength:l.strength,shared:l.shared});
+    adj.get(l.target).push({id:l.source,strength:l.strength,shared:l.shared});
+  });
+
+  // ---- clusters: weighted label propagation on the links ----
+  const label = {}; nodes.forEach(n=>label[n.id]=n.id);
+  const order = [...nodes].sort((a,b)=>b.plays-a.plays).map(n=>n.id);
+  for(let it=0; it<30; it++){
+    let changed = false;
+    for(const id of order){
+      const tally = new Map();
+      for(const e of adj.get(id)){
+        const w = e.strength*Math.sqrt(e.shared);
+        tally.set(label[e.id], (tally.get(label[e.id])||0)+w);
+      }
+      if(!tally.size) continue;
+      let best = label[id], bw = -1;
+      for(const [l,w] of tally){ if(w>bw+1e-9 || (Math.abs(w-bw)<=1e-9 && l<best)){best=l;bw=w;} }
+      if(best!==label[id]){label[id]=best;changed=true;}
+    }
+    if(!changed) break;
+  }
+  const groups = d3.group(nodes, n=>label[n.id]);
+  const ranked = [...groups.values()].filter(g=>g.length>=4)
+    .sort((a,b)=>d3.sum(b,n=>n.hours)-d3.sum(a,n=>n.hours)).slice(0,COLORS.length);
+  const clusters = ranked.map((g,i)=>{
+    const lead = g.reduce((a,b)=>b.hours>a.hours?b:a);
+    return {id:i, color:COLORS[i], name:"Around "+lead.id, size:g.length};
+  });
+  const clusterOf = new Map();
+  ranked.forEach((g,i)=>g.forEach(n=>clusterOf.set(n.id,i)));
+  const colorOf = n => clusterOf.has(n.id) ? COLORS[clusterOf.get(n.id)] : OTHER;
+
+  document.getElementById("count").textContent =
+    `${nodes.length} artists, ${links.length} connections from your sessions`;
+
+  // ---- drawing ----
+  const svg = d3.select("#map");
+  const root = svg.append("g");
+  const maxH = d3.max(nodes,n=>n.hours);
+  const rad = d3.scaleSqrt().domain([0,maxH]).range([3.5,28]);
+  const labelMin = d3.quantile(nodes.map(n=>n.hours).sort(d3.ascending), 0.85);
+
+  const link = root.append("g").selectAll("line").data(links).join("line")
+    .attr("stroke","var(--link)")
+    .attr("stroke-opacity",d=>0.12+d.strength*0.7)
+    .attr("stroke-width",d=>0.5+d.strength*3);
+
+  const node = root.append("g").selectAll("g").data(nodes).join("g")
+    .attr("class","node").attr("tabindex",0).attr("role","button")
+    .attr("aria-label",d=>`${d.id}, ${d.hours} hours`);
+  node.append("circle").attr("r",d=>rad(d.hours)).attr("fill",colorOf).attr("fill-opacity",.88);
+  node.append("text").attr("class","label").attr("text-anchor","middle")
+    .attr("dy",d=>-rad(d.hours)-4).text(d=>d.id)
+    .style("display",d=>d.hours>=labelMin?null:"none");
+  node.append("title").text(d=>d.id);
+
+  const W = ()=>innerWidth, H = ()=>innerHeight;
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d=>d.id)
+      .distance(d=>28+(1-Math.min(1,d.strength*1.6))*110)
+      .strength(d=>0.08+d.strength*0.7))
+    .force("charge", d3.forceManyBody().strength(d=>-35-rad(d.hours)*6))
+    .force("collide", d3.forceCollide(d=>rad(d.hours)+2))
+    .force("x", d3.forceX(0).strength(0.04))
+    .force("y", d3.forceY(0).strength(0.04))
+    .stop();
+  for(let i=0;i<300;i++) sim.tick();
+
+  function place(){
+    link.attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);
+    node.attr("transform",d=>`translate(${d.x},${d.y})`);
+  }
+  place();
+  sim.on("tick",place).alpha(0.04).restart();
+
+  const zoom = d3.zoom().scaleExtent([0.25,7]).on("zoom",e=>root.attr("transform",e.transform));
+  svg.call(zoom).on("dblclick.zoom",null);
+  function fit(){
+    const xs = nodes.map(n=>n.x), ys = nodes.map(n=>n.y);
+    const [x0,x1] = d3.extent(xs), [y0,y1] = d3.extent(ys);
+    const k = Math.min(0.92*W()/(x1-x0+80), 0.92*H()/(y1-y0+80), 2);
+    svg.call(zoom.transform, d3.zoomIdentity.translate(W()/2,H()/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2));
+  }
+  fit();
+
+  node.call(d3.drag()
+    .on("start",(e,d)=>{ if(!e.active) sim.alphaTarget(0.2).restart(); d.fx=d.x; d.fy=d.y; })
+    .on("drag",(e,d)=>{ d.fx=e.x; d.fy=e.y; })
+    .on("end",(e,d)=>{ if(!e.active) sim.alphaTarget(0); d.fx=null; d.fy=null; }));
+
+  // ---- focus / highlight ----
+  let selected = null, hovered = null, pinnedCluster = null;
+  function refresh(){
+    const f = hovered || selected;
+    const near = f ? new Set([f, ...adj.get(f).map(e=>e.id)]) : null;
+    node.classed("dim", d=>{
+      if(pinnedCluster!==null && clusterOf.get(d.id)!==pinnedCluster) return true;
+      return near ? !near.has(d.id) : false;
+    });
+    link.classed("dim", d=>{
+      if(pinnedCluster!==null && !(clusterOf.get(d.source.id)===pinnedCluster && clusterOf.get(d.target.id)===pinnedCluster)) return true;
+      return near ? !(d.source.id===f || d.target.id===f) : false;
+    });
+    node.select("text").style("display", d=>
+      (d.hours>=labelMin || (near && near.has(d.id)) || d.id===selected) ? null : "none");
+  }
+  node.on("mouseenter",(e,d)=>{hovered=d.id;refresh();})
+      .on("mouseleave",()=>{hovered=null;refresh();})
+      .on("click",(e,d)=>{e.stopPropagation();select(d.id);})
+      .on("keydown",(e,d)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(d.id);}});
+  svg.on("click",()=>closePanel());
+
+  // ---- side panel ----
+  const panel = d3.select("#panel");
+  function select(id){
+    selected = id; refresh();
+    const n = byId.get(id);
+    const k = Math.max(1.6, d3.zoomTransform(svg.node()).k);
+    const shift = innerWidth>700 ? -170 : 0;
+    const t = d3.zoomIdentity.translate(W()/2+shift/1, H()/2*(innerWidth>700?1:0.6)).scale(k).translate(-n.x,-n.y);
+    (reduceMotion ? svg : svg.transition().duration(500)).call(zoom.transform, t);
+
+    const nb = adj.get(id).slice().sort((a,b)=>b.strength-a.strength).slice(0,8);
+    const top = nb.length ? nb[0].strength : 1;
+    const ci = clusterOf.get(id);
+    panel.html("").classed("open",true);
+    panel.append("button").attr("class","close").attr("aria-label","Close").text("×").on("click",closePanel);
+    panel.append("h2").text(n.id);
+    const parts = [`${n.hours.toLocaleString()} hours across ${n.plays.toLocaleString()} plays`];
+    if(n.first) parts.push(`First played in ${n.first}, most active in ${n.peak}`);
+    panel.append("p").attr("class","meta").html(parts.map(s=>`<span></span>`).join("<br>"))
+      .selectAll("span").data(parts).text(d=>d);
+    const chip = panel.append("div").attr("class","chip");
+    chip.append("span").attr("class","dot").style("background",ci!==undefined?COLORS[ci]:OTHER);
+    chip.append("span").text(ci!==undefined?clusters[ci].name:"Outside the main clusters");
+    panel.append("h3").text("Heard alongside in your sessions");
+    if(!nb.length) panel.append("p").attr("class","meta").text("No strong connections for this artist yet.");
+    nb.forEach(e=>{
+      const r = panel.append("button").attr("class","row").on("click",()=>select(e.id));
+      r.append("div").attr("class","n").text(e.id);
+      const b = r.append("div").attr("class","bar").append("i");
+      b.style("width",(100*e.strength/top)+"%").style("background",colorOf(byId.get(e.id)));
+      r.append("div").attr("class","c").text(`${e.shared} shared sessions`);
+    });
+  }
+  function closePanel(){ selected=null; panel.classed("open",false); refresh(); }
+
+  // ---- legend ----
+  const legend = d3.select("#legend");
+  clusters.forEach(c=>{
+    const b = legend.append("button").attr("aria-pressed","false")
+      .on("click",function(){
+        pinnedCluster = pinnedCluster===c.id ? null : c.id;
+        legend.selectAll("button").attr("aria-pressed",(d,i)=>String(pinnedCluster===clusters[i].id));
+        refresh();
+      });
+    b.append("span").attr("class","dot").style("background",c.color);
+    b.append("span").text(`${c.name} (${c.size})`);
+  });
+
+  // ---- search ----
+  d3.select("#names").selectAll("option").data(nodes.map(n=>n.id).sort()).join("option").attr("value",d=>d);
+  document.getElementById("search").addEventListener("change",e=>{
+    const hit = [...byId.keys()].find(k=>k.toLowerCase()===e.target.value.trim().toLowerCase());
+    if(hit) select(hit);
+  });
+  addEventListener("keydown",e=>{ if(e.key==="Escape") closePanel(); });
+}
+</script>
+</body>
+</html>
