@@ -2,46 +2,44 @@
 
 Your listening history, heard differently.
 
-Turns a personal Spotify export into a map of how your taste connects.
+Turns personal Spotify exports into a map of how your taste connects, with a
+timeline, a yearly recap, and links to your songs.
 
 ## Setup
 
 ```
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Put your Spotify `Streaming_History_Audio_*.json` files in `data/raw/spotify/`
-(request them at spotify.com > Account > Privacy > "Extended streaming history").
+## Data layout (one folder per person)
+
+```
+data/raw/spotify/<username>/Streaming_History_Audio_*.json     <- you put these here
+data/processed/<username>/...                                  <- the scripts build these
+data/processed/users.json                                      <- list of users for the page
+```
+
+Request exports at spotify.com > Account > Privacy > "Extended streaming history".
 
 ## Steps
 
-1. `python src/inspect_data.py`  - see what your export contains
-2. `python src/clean_data.py`    - build `data/processed/listening_history.csv`
-3. Next: stats, then the co-listening artist network, then a D3 page in `web/`
-
-## Server Tips
-Rerun the network build and start a local server from the project root:
-```
-python src/build_network.py
-python -m http.server
-```
-Open http://localhost:8000/web/ in your browser. 
+Run from the project root. With one user folder the user is detected automatically;
+with several, add `--user NAME` or `--all`.
 
 ```
-Ctrl+C to kill any active servers running.
-Restart it: from the hear-ye folder with (.venv) active:
-python -m http.server
+python src/inspect_data.py      # see what the export contains
+python src/clean_data.py        # clean table per user
+python src/build_network.py     # artist network (+ users.json)
+python src/build_recap.py --all --tz America/Chicago   # --all also builds the combined Mix recap
+python -m http.server           # then open http://localhost:8000/web/
 ```
 
-If it says "Address already in use": an old server is still holding the port. Free it with:
-```
-lsof -ti :8000 | xargs kill
-Or skip that and use a different port: python -m http.server 8001, 
-``` 
-then open http://localhost:8001/web/.
+With more than one user the page shows a tab per person plus a **Mix** tab that combines
+everyone (circles split by who listens). Switching tabs does not reload the page.
 
 ## Privacy
 
-Raw data and the processed history are gitignored. Only publish derived,
-aggregated files (e.g. artist play counts and connection strengths) after
-checking them.
+Everything under `data/` is gitignored. Only publish derived, aggregated files
+after checking them.

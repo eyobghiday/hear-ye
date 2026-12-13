@@ -1,15 +1,18 @@
 """Step 1: see what your Spotify export actually contains.
 
-Run from the project root:  python src/inspect_data.py
+Run from the project root:  python src/inspect_data.py [--user NAME | --all]
 Safe to paste the output anywhere: it prints no IP addresses.
 """
-from common import BASIC, EXTENDED, load_raw
+import argparse
+
+from common import BASIC, EXTENDED, add_user_args, load_raw, select_users
 
 SENSITIVE = {"ip_addr", "ip_addr_decrypted", "user_agent_decrypted", "conn_country"}
 
 
-def main():
-    df, files = load_raw()
+def report(user):
+    df, files = load_raw(user)
+    print(f"\n=== {user} ===")
     print(f"Files read:   {len(files)}")
     print(f"Total rows:   {len(df):,}")
 
@@ -49,6 +52,13 @@ def main():
     for name in ("skipped", "reason_end", "shuffle", "spotify_track_uri"):
         print(f"  {name:<20} {'yes' if name in df.columns else 'no'}")
     print("  genres               no (not in any Spotify export; enrich later if wanted)")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    add_user_args(ap)
+    for user in select_users(ap.parse_args()):
+        report(user)
 
 
 if __name__ == "__main__":

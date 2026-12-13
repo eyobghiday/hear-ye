@@ -1,7 +1,8 @@
-"""Step 2: turn the raw export into one clean table.
+"""Step 2: turn the raw export into one clean table, per user.
 
-Run from the project root:  python src/clean_data.py [--min-seconds 30]
-Writes data/processed/listening_history.csv and summary.json.
+Run from the project root:  python src/clean_data.py [--user NAME | --all] [--min-seconds 30]
+Reads  data/raw/spotify/<user>/*.json
+Writes data/processed/<user>/listening_history.csv and summary.json.
 Drops IP address and other sensitive/irrelevant fields.
 """
 import argparse
@@ -9,9 +10,7 @@ import json
 
 import pandas as pd
 
-from common import BASIC, EXTENDED, RAW_DIR, load_raw
-
-OUT_DIR = RAW_DIR.parents[1] / "processed"
+from common import BASIC, EXTENDED, add_user_args, load_raw, processed_dir, select_users
 
 
 def clean(df: pd.DataFrame, min_seconds: int):
@@ -30,18 +29,15 @@ def clean(df: pd.DataFrame, min_seconds: int):
     return df, {"raw_rows": before, "music_rows": music_rows, "kept_rows": len(df)}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--min-seconds", type=int, default=30)
-    args = ap.parse_args()
-
-    raw, _ = load_raw()
+def run(user, args):
+    raw, _ = load_raw(user)
     df, counts = clean(raw, args.min_seconds)
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT_DIR / "listening_history.csv", index=False)
+    out = processed_dir(user, create=True)
+    df.to_csv(out / "listening_history.csv", index=False)
 
     summary = {
+        "user": user,
         **counts,
         "min_seconds": args.min_seconds,
         "artists": int(df["artist"].nunique()),
@@ -51,8 +47,17 @@ def main():
         "first_play": df["timestamp"].min().isoformat(),
         "last_play": df["timestamp"].max().isoformat(),
     }
-    (OUT_DIR / "summary.json").write_text(json.dumps(summary, indent=2))
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--min-seconds", type=int, default=30)
+    add_user_args(ap)
+    args = ap.parse_args()
+    for user in select_users(args):
+        run(user, args)
 
 
 if __name__ == "__main__":

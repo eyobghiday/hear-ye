@@ -1,16 +1,15 @@
 """Step 3: basic stats from the cleaned history.
 
-Run from the project root:  python src/analyze.py [--tz America/Chicago]
+Run from the project root:  python src/analyze.py [--tz America/Chicago] [--user NAME | --all]
 Prints a summary and writes data/processed/stats.json.
 Timestamps are stored in UTC; --tz converts them so "hour of day" is YOUR hour.
 """
 import argparse
 import json
-from pathlib import Path
 
 import pandas as pd
 
-PROCESSED = Path(__file__).resolve().parents[1] / "data" / "processed"
+from common import add_user_args, processed_dir, select_users
 
 
 def top(df, cols, n=15):
@@ -19,11 +18,9 @@ def top(df, cols, n=15):
     return g.sort_values("ms", ascending=False).head(n).drop(columns="ms").reset_index()
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--tz", default="America/Chicago", help="your local timezone")
-    args = ap.parse_args()
-
+def run(user, args):
+    PROCESSED = processed_dir(user)
+    print(f"\n=== {user} ===")
     df = pd.read_csv(PROCESSED / "listening_history.csv", parse_dates=["timestamp"])
     df["timestamp"] = df["timestamp"].dt.tz_convert(args.tz)
     df["year"] = df["timestamp"].dt.year
@@ -69,6 +66,15 @@ def main():
     peak = by_hour.max()
     for h, v in by_hour.items():
         print(f"  {h:02d}  {'#' * int(30 * v / peak)} {v}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tz", default="America/Chicago", help="your local timezone")
+    add_user_args(ap)
+    args = ap.parse_args()
+    for user in select_users(args):
+        run(user, args)
 
 
 if __name__ == "__main__":

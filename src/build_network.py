@@ -1,7 +1,7 @@
 """Step 4: build the artist network from how you actually listen.
 
 Run from the project root:
-    python src/build_network.py [--gap-min 30] [--min-plays 15] [--top-k 6]
+    python src/build_network.py [--user NAME | --all] [--gap-min 30] [--min-plays 15] [--top-k 6]
 
 Idea: split your history into listening sessions (a gap of --gap-min minutes
 starts a new one). Two artists are connected when they show up in the same
@@ -19,24 +19,18 @@ import argparse
 import json
 from collections import Counter, defaultdict
 from itertools import combinations
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-PROCESSED = Path(__file__).resolve().parents[1] / "data" / "processed"
+from common import add_user_args, processed_dir, select_users, write_users_index
+
 CHUNK = 40  # very long sessions are split so one 8-hour shuffle doesn't link everything
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--gap-min", type=int, default=30)
-    ap.add_argument("--min-plays", type=int, default=15, help="artists below this are left out")
-    ap.add_argument("--top-k", type=int, default=6, help="strongest links kept per artist")
-    ap.add_argument("--min-strength", type=float, default=0.05)
-    ap.add_argument("--min-shared", type=int, default=5, help="sessions two artists must share")
-    args = ap.parse_args()
-
+def run(user, args):
+    PROCESSED = processed_dir(user)
+    print(f"\n=== {user} ===")
     df = pd.read_csv(PROCESSED / "listening_history.csv", parse_dates=["timestamp"])
     df = df.sort_values("timestamp").reset_index(drop=True)
     df["year"] = df["timestamp"].dt.year
@@ -138,6 +132,20 @@ def main():
         deg[l["target"]] += 1
     for a, d in deg.most_common(10):
         print(f"  {a}: {d} links")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    add_user_args(ap)
+    ap.add_argument("--gap-min", type=int, default=30)
+    ap.add_argument("--min-plays", type=int, default=15, help="artists below this are left out")
+    ap.add_argument("--top-k", type=int, default=6, help="strongest links kept per artist")
+    ap.add_argument("--min-strength", type=float, default=0.05)
+    ap.add_argument("--min-shared", type=int, default=5, help="sessions two artists must share")
+    args = ap.parse_args()
+    for user in select_users(args):
+        run(user, args)
+    write_users_index()
 
 
 if __name__ == "__main__":
