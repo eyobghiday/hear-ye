@@ -5,6 +5,8 @@ Your listening history, heard visually.
 This little fun project turns personal Spotify exports into a map of how your taste connects, with a
 timeline, a yearly recap, and links to your songs.
 
+Check it out live on: https://hear-ye.eyobghiday.com
+
 ## Setup
 
 ```

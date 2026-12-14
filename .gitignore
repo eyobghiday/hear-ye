@@ -1,5 +1,5 @@
 # Personal Spotify data and everything built from it. Never commit.
-data/
+data/raw/
 
 # Python
 .venv/
