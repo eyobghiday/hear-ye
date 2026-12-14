@@ -1,5 +1,6 @@
 # Personal Spotify data and everything built from it. Never commit.
 data/raw/
+*.csv
 
 # Python
 .venv/
@@ -10,3 +11,6 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 .streamlit/
+generate_streaming_history.py
+test.py
+test2.py

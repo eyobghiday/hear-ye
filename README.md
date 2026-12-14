@@ -8,7 +8,7 @@ timeline, a yearly recap, and links to your songs.
 Check it out live on: https://hear-ye.eyobghiday.com
 
 ## Setup
-
+You'll need to request `Spotify` data first. Go to your [Account page](accounts.spotify.com) in a web browser, open Privacy Settings, scroll to Download your data, select the package(s) you want (only the listening data is enough), and click Request data. 
 ```
 python3 -m venv .venv
 source .venv/bin/activate
@@ -31,14 +31,14 @@ Run from the project root. With one user folder the user is detected automatical
 with several, add `--user NAME` or `--all`.
 
 ```
-python src/inspect_data.py --all      # see what the export contains
-python src/clean_data.py --all      # clean table per user
-python src/build_network.py --all     # artist network (+ users.json)
-python src/build_recap.py --all --tz America/Chicago   # --all also builds the combined Mix recap
-python -m http.server           # then open http://localhost:8000/
+python src/inspect_data.py --all      
+python src/clean_data.py --all      
+python src/build_network.py --all    
+python src/build_recap.py --all --tz America/Chicago
+python -m http.server           
 ```
 
-With more than one user the page shows a tab per person plus a **Mix** tab that combines
+You can then open http://localhost:8000/ With more than one user the page shows a tab per person plus a **Mix** tab that combines
 everyone (circles split by who listens). Switching tabs does not reload the page.
 
 ## Privacy
