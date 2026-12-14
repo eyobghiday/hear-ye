@@ -1,8 +1,8 @@
 # Hear-Ye
 
-Your listening history, heard differently.
+Your listening history, heard visually.
 
-Turns personal Spotify exports into a map of how your taste connects, with a
+This little fun project turns personal Spotify exports into a map of how your taste connects, with a
 timeline, a yearly recap, and links to your songs.
 
 ## Setup
@@ -29,11 +29,11 @@ Run from the project root. With one user folder the user is detected automatical
 with several, add `--user NAME` or `--all`.
 
 ```
-python src/inspect_data.py      # see what the export contains
-python src/clean_data.py        # clean table per user
-python src/build_network.py     # artist network (+ users.json)
+python src/inspect_data.py --all      # see what the export contains
+python src/clean_data.py --all      # clean table per user
+python src/build_network.py --all     # artist network (+ users.json)
 python src/build_recap.py --all --tz America/Chicago   # --all also builds the combined Mix recap
-python -m http.server           # then open http://localhost:8000/web/
+python -m http.server           # then open http://localhost:8000/
 ```
 
 With more than one user the page shows a tab per person plus a **Mix** tab that combines
@@ -43,3 +43,7 @@ everyone (circles split by who listens). Switching tabs does not reload the page
 
 Everything under `data/` is gitignored. Only publish derived, aggregated files
 after checking them.
+
+## Contact
+
+Eyob Ghiday - Feel free to [email](mailto:eyobghiday1@gmail.com) for any feedback or complaints. 
