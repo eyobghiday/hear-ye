@@ -1,13 +1,13 @@
 {
   "user": "zefredBat",
-  "raw_rows": 23974,
-  "music_rows": 23974,
-  "kept_rows": 14354,
+  "raw_rows": 18019,
+  "music_rows": 18019,
+  "kept_rows": 8999,
   "min_seconds": 30,
-  "artists": 1120,
-  "tracks": 2435,
-  "albums": 1716,
-  "hours": 741.6,
-  "first_play": "2020-01-02T09:18:27+00:00",
-  "last_play": "2026-12-31T11:02:30+00:00"
+  "artists": 1041,
+  "tracks": 2171,
+  "albums": 1542,
+  "hours": 473.7,
+  "first_play": "2021-01-01T00:09:18+00:00",
+  "last_play": "2021-12-31T23:41:17+00:00"
 }

@@ -1,8 +1,8 @@
 """Step 5: summaries for the page's Recap card (one per year, plus all time).
 
 Run from the project root:  python src/build_recap.py [--tz America/Chicago] [--user NAME | --all]
-Writes data/processed/<user>/recap.json, and with --all also data/processed/_mix/recap.json
-(everyone combined, used by the page's Mix tab).
+Writes data/processed/<user>/recap.json. The page builds its Mix recap from these per-person files,
+so each keeps a longer top list (20 artists, 10 songs) than the card shows.
 Years match the network timeline (UTC); hour-of-day uses --tz so it is YOUR clock.
 """
 import argparse
@@ -10,7 +10,7 @@ import json
 
 import pandas as pd
 
-from common import PROCESSED_ROOT, add_user_args, list_users, processed_dir, select_users
+from common import add_user_args, processed_dir, select_users
 
 
 def track_id(series):
@@ -22,9 +22,9 @@ def track_id(series):
 def summarize(sub, first_year, year=None):
     ms = sub["ms_played"]
     arts = sub.groupby("artist").agg(ms=("ms_played", "sum"), plays=("ms_played", "size")) \
-        .sort_values("ms", ascending=False).head(8)
+        .sort_values("ms", ascending=False).head(20)
     trk = sub.groupby(["artist", "track"]).agg(plays=("ms_played", "size"), id=("uri", track_id)) \
-        .reset_index().sort_values("plays", ascending=False).head(5)
+        .reset_index().sort_values("plays", ascending=False).head(10)
     by_day = sub.groupby("day")["ms_played"].sum()
     out = {
         "hours": round(float(ms.sum() / 3.6e6), 1),
@@ -73,18 +73,6 @@ def run(user, args):
     write_recap(processed_dir(user), args.tz, build_views(prep(df, args.tz)), user)
 
 
-def run_mix(args):
-    """Combined recap across everyone who has a cleaned history (data/processed/_mix/)."""
-    frames = []
-    for u in list_users():
-        f = processed_dir(u) / "listening_history.csv"
-        if f.exists():
-            frames.append(pd.read_csv(f, parse_dates=["timestamp"]))
-    if len(frames) > 1:
-        df = prep(pd.concat(frames, ignore_index=True), args.tz)
-        write_recap(PROCESSED_ROOT / "_mix", args.tz, build_views(df), "mix (everyone combined)")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tz", default="America/Chicago", help="your local timezone")
@@ -92,8 +80,6 @@ def main():
     args = ap.parse_args()
     for user in select_users(args):
         run(user, args)
-    if args.all:
-        run_mix(args)
 
 
 if __name__ == "__main__":

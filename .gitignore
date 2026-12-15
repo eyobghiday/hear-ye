@@ -1,15 +1,17 @@
-# Personal Spotify data and everything built from it. Never commit.
-data/raw/
-*.csv
+# ---- private data: never commit ----
+# Anchored with a leading slash so it matches ONLY the top-level data/ folder.
+# (docs/data/ is the public export that GitHub Pages serves, and it must be committed.)
+/data/
 
-# Python
+# ---- Python ----
 .venv/
 __pycache__/
 *.py[cod]
 
-# Misc
+# ---- editor / OS ----
 .DS_Store
 .ipynb_checkpoints/
+.vscode/
 .streamlit/
 generate_streaming_history.py
 test.py
