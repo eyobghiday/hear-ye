@@ -28,7 +28,7 @@ Request your export by going to spotify.com > Account > Privacy > "Extended stre
 files in `data/raw/spotify/<username>/`. You can choose any username you'd like (be anonymous - no judging here lol). For Apple music exports refer to this [page]([https://mystats.music/guides/apple-music-history). 
 Also don't worry if you children songs  - the algo will fiter out outliers and skewed scores. 
 
-`There's no bad music, just bad litsteners!` - [Batman](https://youtube.com/watch?v=PPQbtDlMXmA&t=88s) the wise or something something [dark-side](https://youtu.be/DsC8jQXRbQE?si=B21a5lX6WqS8eGE9&t=20).
+`There's no bad music, just bad listeners!` - [Batman](https://youtube.com/watch?v=PPQbtDlMXmA&t=88s) the wise or something something [dark-side](https://youtu.be/DsC8jQXRbQE?si=B21a5lX6WqS8eGE9&t=20).
 
 ## Build, preview, publish
 
