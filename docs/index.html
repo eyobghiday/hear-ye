@@ -325,6 +325,145 @@
       .hdr input[type="text"]:focus {
         border-color: var(--accent);
       }
+      .search {
+        position: relative;
+      }
+      #results {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 6;
+        max-height: 292px;
+        margin: 0;
+        padding: 4px;
+        overflow: auto;
+        list-style: none;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      #results li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: 7px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #results li[aria-selected="true"] {
+        background: var(--bg);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      #results li small {
+        flex: none;
+        color: var(--muted);
+        font-size: 12px;
+        align-self: center;
+      }
+      #results li.off {
+        opacity: 0.55;
+      }
+      #results mark {
+        background: none;
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .tip {
+        position: fixed;
+        z-index: 5;
+        max-width: 240px;
+        padding: 8px 11px;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        pointer-events: none;
+      }
+      .tip b {
+        display: block;
+        font-size: 13px;
+      }
+      .tip span {
+        display: block;
+        color: var(--muted);
+      }
+      .eh {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0 0 18px;
+      }
+      .eh .yr {
+        display: grid;
+        grid-template-columns: 38px 1fr 34px;
+        gap: 8px;
+        align-items: center;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .eh .yr .bar2 {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .eh .yr .bar2 i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .eh .yr em {
+        font-style: normal;
+        color: var(--muted);
+        text-align: right;
+      }
+      .eh .yr.on {
+        font-weight: 700;
+      }
+      .ends {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 18px;
+      }
+      .ends button {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .ends button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .rc-sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 10px;
+      }
+      .rc-sec-head h3 {
+        margin: 0;
+      }
+      .rc-sec-head .seg {
+        margin: 0;
+        flex: none;
+      }
       :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
@@ -912,8 +1051,8 @@
     <div class="hdr">
       <div class="brand">
         <h1><a href="./" style="text-decoration: none; color: inherit;">Hear-Ye</a></h1>
+
         <div class="tools">
-          <button id="themeBtn" class="icon-btn" type="button"></button>
           <button
             id="aboutBtn"
             class="icon-btn"
@@ -937,22 +1076,29 @@
               <path d="M12 11v5M12 7.6v.01" />
             </svg>
           </button>
+          <button id="themeBtn" class="icon-btn" type="button"></button>
         </div>
       </div>
       <p id="count">Loading your listening map…</p>
       <div class="tabs" id="tabs" role="radiogroup" aria-label="Whose listening" hidden></div>
       <div class="seg" id="colorBy" role="radiogroup" aria-label="Color circles by" hidden>
-        <label><input type="radio" name="cb" value="who" /><span>Who listens</span></label>
         <label><input type="radio" name="cb" value="cluster" /><span>Clusters</span></label>
+        <label><input type="radio" name="cb" value="who" /><span>Who listens</span></label>
       </div>
-      <input
-        id="search"
-        type="text"
-        list="names"
-        placeholder="Find an artist"
-        aria-label="Find an artist"
-        autocomplete="off"
-      />
+      <div class="search">
+        <input
+          id="search"
+          type="text"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="results"
+          aria-autocomplete="list"
+          placeholder="Find an artist"
+          aria-label="Find an artist"
+          autocomplete="off"
+        />
+        <ul id="results" role="listbox" hidden></ul>
+      </div>
     </div>
     <canvas id="map" aria-label="Network of artists you listen to together"></canvas>
     <div class="player" id="player" hidden>
@@ -961,6 +1107,7 @@
       </div>
       <div id="plHost"></div>
     </div>
+    <div class="tip" id="tip" hidden></div>
     <div class="toast" id="toast" role="status" hidden></div>
     <div class="legend" id="legend" aria-label="Taste clusters"></div>
     <div class="tl-note" id="tlnote" hidden>
@@ -986,8 +1133,14 @@
         <div class="rc-stats" id="rcStats"></div>
         <div class="rc-grid">
           <section>
-            <h3>Top artists by hours</h3>
-            <svg id="rcFunnel" role="img" aria-label="Funnel of your top artists by hours"></svg>
+            <div class="rc-sec-head">
+              <h3 id="rcFunnelTitle">Top artists by hours</h3>
+              <div class="seg" id="rcLens" role="radiogroup" aria-label="Rank by" hidden>
+                <label><input type="radio" name="lens" value="artists" checked /><span>Artists</span></label>
+                <label><input type="radio" name="lens" value="albums" /><span>Albums</span></label>
+              </div>
+            </div>
+            <svg id="rcFunnel" role="img" aria-label="Funnel of your top artists or albums by hours"></svg>
           </section>
           <section>
             <h3>When you listen</h3>
@@ -1004,19 +1157,20 @@
     <div class="msg" id="msg" hidden></div>
 
     <div id="about" popover role="dialog" aria-labelledby="aboutTitle">
-      <h2 id="aboutTitle">About</h2>
+      <h2 id="aboutTitle">About Hear-Ye</h2>
       <p>
-        Hear-Ye turns your Spotify history into a map of your musical journey—connecting artists you listened to together and revealing how your listening changes across time.
+        A map of how my listening connects, built from my Spotify streaming history. Artists that show up in
+        the same listening sessions are linked, and the timeline and recap show how it changed over the years.
       </p>
       <!-- <p>Not affiliated with or endorsed by Spotify. Songs play through Spotify’s embedded player.</p> -->
       <p>© 2026 Eyob Ghiday</p>
       <ul class="links">
         <li>
           <a href="https://github.com/eyobghiday/hear-ye" target="_blank" rel="noopener noreferrer"
-            >Source code: GitHub</a
+            >Code</a
           >
         </li>
-        <!-- <li><a href="https://eyobghiday.com" target="_blank" rel="noopener noreferrer">Portfolio</a></li> -->
+        <li><a href="https://eyobghiday.com" target="_blank" rel="noopener noreferrer">Portfolio</a></li>
       </ul>
     </div>
 
@@ -1029,7 +1183,9 @@
       const userColor = (i) => USER_COLORS[i % USER_COLORS.length];
       let USERS = [],
         MOUNT = null,
-        COLORBY = "who";
+        MIX = null,
+        COLORBY = "cluster",
+        LENS = "artists";
       const DATA = new Map();
       // Public data lives in data/ next to this page: data/users.json and data/<user>/network.json, recap.json.
       const pathsFor = (file, u) => (u ? [`data/${encodeURIComponent(u)}/${file}`] : [`data/${file}`]);
@@ -1075,12 +1231,15 @@
         if (!USERS.length) throw new Error("no data");
         buildTabs();
         const want = params.get("user");
+        const fallback = USERS.length > 1 ? "mix" : USERS[0].id;
         return show(
-          want === "mix" && USERS.length > 1 ? "mix" : USERS.some((u) => u.id === want) ? want : USERS[0].id
+          want === "mix" && USERS.length > 1 ? "mix" : USERS.some((u) => u.id === want) ? want : fallback
         );
       }
 
       // ---- tabs: switch listener without reloading ----
+      // Up to 4 listeners get chips; more than that gets a dropdown so the header never overflows.
+      const MAX_CHIPS = 4;
       function buildTabs() {
         const box = document.getElementById("tabs");
         box.innerHTML = "";
@@ -1088,34 +1247,47 @@
           box.hidden = true;
           return;
         }
-        const add = (id, text, bg) => {
-          const l = document.createElement("label");
-          l.className = "tab";
-          const i = document.createElement("input");
-          i.type = "radio";
-          i.name = "who";
-          i.value = id;
-          const s = document.createElement("span"),
-            d = document.createElement("i");
-          d.className = "dot";
-          d.style.background = bg;
-          s.append(d, document.createTextNode(text));
-          l.append(i, s);
-          box.appendChild(l);
-          i.addEventListener("change", () => {
-            if (i.checked) show(id);
-          });
-        };
-        USERS.forEach((u, i) => add(u.id, u.id, userColor(i)));
-        add("mix", "Mix", "conic-gradient(" + USERS.map((u, i) => userColor(i)).join(",") + ")");
+        const allBg = "conic-gradient(" + USERS.map((u, i) => userColor(i)).join(",") + ")";
+        if (USERS.length > MAX_CHIPS) {
+          const sel = document.createElement("select");
+          sel.id = "whoSel";
+          sel.setAttribute("aria-label", "Whose listening");
+          sel.append(new Option("All listeners", "mix"), ...USERS.map((u) => new Option(u.id, u.id)));
+          sel.addEventListener("change", () => show(sel.value));
+          box.appendChild(sel);
+        } else {
+          const add = (id, text, bg) => {
+            const l = document.createElement("label");
+            l.className = "tab";
+            const i = document.createElement("input");
+            i.type = "radio";
+            i.name = "who";
+            i.value = id;
+            const s = document.createElement("span"),
+              d = document.createElement("i");
+            d.className = "dot";
+            d.style.background = bg;
+            s.append(d, document.createTextNode(text));
+            l.append(i, s);
+            box.appendChild(l);
+            i.addEventListener("change", () => {
+              if (i.checked) show(id);
+            });
+          };
+          add("mix", "All", allBg);
+          USERS.forEach((u, i) => add(u.id, u.id, userColor(i)));
+        }
         box.hidden = false;
       }
       function show(id) {
         document.querySelectorAll("#tabs input").forEach((r) => {
           r.checked = r.value === id;
         });
+        const whoSel = document.getElementById("whoSel");
+        if (whoSel) whoSel.value = id;
         const isMix = id === "mix";
-        const data = isMix ? buildMix(USERS.map((u) => ({ id: u.id, data: DATA.get(u.id) }))) : DATA.get(id);
+        if (isMix && !MIX) MIX = buildMix(USERS.map((u) => ({ id: u.id, data: DATA.get(u.id) }))); // merged once, then reused
+        const data = isMix ? MIX : DATA.get(id);
         try {
           if (USERS.length > 1) history.replaceState(null, "", "?user=" + encodeURIComponent(id));
         } catch (e) {}
@@ -1149,6 +1321,7 @@
         const views = {};
         for (const key of new Set(list.flatMap((r) => Object.keys(r.views)))) {
           const artists = new Map(),
+            albums = new Map(),
             tracks = new Map(),
             byHour = Array(24).fill(0);
           let hours = 0,
@@ -1164,6 +1337,13 @@
               m.p += a.p;
               artists.set(a.a, m);
             }
+            for (const x of v.top_albums || []) {
+              const k = x.al + "|" + x.a;
+              const m = albums.get(k) || { al: x.al, a: x.a, h: 0, p: 0 };
+              m.h += x.h;
+              m.p += x.p;
+              albums.set(k, m);
+            }
             for (const t of v.top_tracks) {
               const k = t.id || t.a + "|" + t.t;
               const m = tracks.get(k) || { ...t, p: 0 };
@@ -1177,6 +1357,10 @@
             hours: round1(hours),
             plays,
             top_artists: [...artists.values()]
+              .map((a) => ({ ...a, h: round1(a.h) }))
+              .sort((a, b) => b.h - a.h)
+              .slice(0, 8),
+            top_albums: [...albums.values()]
               .map((a) => ({ ...a, h: round1(a.h) }))
               .sort((a, b) => b.h - a.h)
               .slice(0, 8),
@@ -1236,16 +1420,17 @@
           m.tracks = [...m.tracks.values()].sort((a, b) => b.p - a.p).slice(0, 15);
         });
         const links = new Map();
-        for (const { data } of sets)
+        for (const { id: uid, data } of sets)
           for (const l of data.links) {
             const [a, b] = l.source < l.target ? [l.source, l.target] : [l.target, l.source],
               k = a + "\u0000" + b;
             let m = links.get(k);
             if (!m) {
-              m = { source: a, target: b, shared: 0, y: {}, strength: 0 };
+              m = { source: a, target: b, shared: 0, y: {}, u: {}, strength: 0 };
               links.set(k, m);
             }
             m.shared += l.shared;
+            m.u[uid] = (m.u[uid] || 0) + l.shared; // who contributed these shared sessions
             for (const [y, c] of Object.entries(l.y || {})) m.y[y] = (m.y[y] || 0) + c;
           }
         const sess = (n) => d3.sum(Object.values(n.sy));
@@ -1254,7 +1439,7 @@
             l.shared / Math.sqrt((sess(nodes.get(l.source)) + 5) * (sess(nodes.get(l.target)) + 5))
           ).toFixed(3);
         });
-        return { years, nodes: [...nodes.values()], links: [...links.values()] };
+        return { years, params: sets[0].data.params, nodes: [...nodes.values()], links: [...links.values()] };
       }
 
       // ---- theme: dark by default, light on request (remembered between visits) ----
@@ -1586,6 +1771,8 @@
         pnl.innerHTML = "";
         document.getElementById("legend").innerHTML = "";
         document.getElementById("search").value = "";
+        document.getElementById("results").hidden = true;
+        document.getElementById("tip").hidden = true;
         document.getElementById("yearLabel").textContent = "All time";
         document.getElementById("play").textContent = "Play";
         document.getElementById("map").style.cursor = "grab";
@@ -1602,6 +1789,7 @@
             strength: l.strength,
             shared: l.shared,
             y: l.y || {},
+            u: l.u, // who shares the connection (combined view only)
             a: byId.get(l.source),
             b: byId.get(l.target),
           }));
@@ -1712,7 +1900,9 @@
           nbr = new Map(),
           labelSet = new Set();
         let selected = null,
+          selectedEdge = null,
           hovered = null,
+          hoverEdge = null,
           pinned = null,
           who = mode.isMix && COLORBY === "who",
           whoMap = new Map();
@@ -1795,6 +1985,7 @@
               : `${active} artists played in ${yearOf()}, ${viewEdges.length} connections${extra}`;
           document.getElementById("tlnote").hidden = !years.length;
           if (selected) renderPanel(selected);
+          else if (selectedEdge) renderEdgePanel(selectedEdge);
           buildLegend();
           requestDraw();
         }
@@ -1831,16 +2022,28 @@
           ctx.rotate(rotation);
           ctx.translate(-hub.x, -hub.y);
           const f = hovered || selected;
-          const near = f ? new Set([f, ...nbr.get(f).map((e) => e.id)]) : null;
+          const fe = hoverEdge || selectedEdge; // a connection being hovered or explained
+          const near = f
+            ? new Set([f, ...nbr.get(f).map((e) => e.id)])
+            : fe
+              ? new Set([fe.a.id, fe.b.id])
+              : null;
+          const accent = css.getPropertyValue("--accent").trim();
           const cdim = (id) =>
             pinned !== null && (who ? whoMap.get(id) !== pinned : clusterOf.get(id) !== pinned);
 
           ctx.strokeStyle = linkC;
           ctx.lineCap = "round";
-          for (const { l, e } of viewEdges) {
+          const hot = [];
+          for (const item of viewEdges) {
+            const { l, e } = item;
+            if (f ? l.a.id === f || l.b.id === f : l === fe) {
+              hot.push(item);
+              continue;
+            }
             let a = 0.09 + e.s * 0.66;
             if (cdim(l.a.id) || cdim(l.b.id)) a *= 0.07;
-            if (f && l.a.id !== f && l.b.id !== f) a *= 0.07;
+            if (f || fe) a *= 0.07;
             ctx.globalAlpha = a;
             ctx.lineWidth = 0.5 + e.s * 3;
             ctx.beginPath();
@@ -1848,6 +2051,16 @@
             ctx.lineTo(l.b.x, l.b.y);
             ctx.stroke();
           }
+          ctx.strokeStyle = accent;
+          for (const { l, e } of hot) {
+            ctx.globalAlpha = 0.9;
+            ctx.lineWidth = (l === fe ? 2.5 : 1) + e.s * 3.5;
+            ctx.beginPath();
+            ctx.moveTo(l.a.x, l.a.y);
+            ctx.lineTo(l.b.x, l.b.y);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = linkC;
           for (const n of nodes) {
             if (n.tr === 0 && n.r < 0.5) {
               // not active in this view: faint ghost keeps the map's shape
@@ -1920,10 +2133,12 @@
               .translate(-hub.x, -hub.y)
           );
         }
-        function pick(ev) {
+        const worldPoint = (ev) => {
           const [sx, sy] = t.invert(d3.pointer(ev, canvas));
-          const [x, y] = spin(sx, sy, -rotation); // undo the rotation so hit-testing matches the drawing
-
+          return spin(sx, sy, -rotation); // undo the rotation so hit-testing matches the drawing
+        };
+        function pick(ev) {
+          const [x, y] = worldPoint(ev);
           let best = null,
             bs = Infinity;
           for (const n of nodes) {
@@ -1937,24 +2152,94 @@
           }
           return best;
         }
+        function segDist(px, py, ax, ay, bx, by) {
+          const dx = bx - ax,
+            dy = by - ay,
+            len2 = dx * dx + dy * dy;
+          const u = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+          return Math.hypot(px - (ax + u * dx), py - (ay + u * dy));
+        }
+        function pickEdge(ev) {
+          const [x, y] = worldPoint(ev);
+          let best = null,
+            bd = 6 / t.k; // 6 screen pixels
+          for (const { l } of viewEdges) {
+            const d = segDist(x, y, l.a.x, l.a.y, l.b.x, l.b.y);
+            if (d < bd) {
+              bd = d;
+              best = l;
+            }
+          }
+          return best;
+        }
+
+        // hover card: name, hours and connections for a circle; shared sessions for a line
+        const tip = document.getElementById("tip");
+        let tipKey = "",
+          tipW = 0,
+          tipH = 0;
+        const hrs1 = (x) => fmt(Math.round(x * 10) / 10);
+        function showTip(ev, n, l) {
+          if (!n && !l) {
+            tip.hidden = true;
+            tipKey = "";
+            return;
+          }
+          const key = n ? "n:" + n.id + view : "e:" + l.a.id + "|" + l.b.id + view;
+          if (key !== tipKey) {
+            tipKey = key;
+            tip.replaceChildren();
+            const add = (tag, text) => {
+              const el = document.createElement(tag);
+              el.textContent = text;
+              tip.appendChild(el);
+            };
+            const inYear = view ? ` in ${yearOf()}` : "";
+            if (n) {
+              add("b", n.id);
+              add("span", `${hrs1(hoursIn(n))} hours${inYear}`);
+              add("span", `${nbr.get(n.id).length} connections`);
+              if (mode.isMix)
+                add("span", mode.users.map((u) => `${u} ${hrs1(userHours(n, u))} h`).join(", "));
+            } else {
+              const e = edge(l);
+              add("b", `${l.a.id} and ${l.b.id}`);
+              add("span", e ? `${fmt(e.n)} shared sessions${inYear}` : "Not connected in this year");
+              add("span", "Click for details");
+            }
+            tip.hidden = false;
+            const r = tip.getBoundingClientRect();
+            tipW = r.width;
+            tipH = r.height;
+          }
+          tip.hidden = false;
+          tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - tipW - 8)) + "px";
+          tip.style.top = Math.max(8, Math.min(ev.clientY + 14, innerHeight - tipH - 8)) + "px";
+        }
         canvas.addEventListener(
           "mousemove",
           (e) => {
-            const n = pick(e),
+            const n = dragAngle === null ? pick(e) : null,
+              l = n || dragAngle !== null ? null : pickEdge(e),
               id = n ? n.id : null;
-            if (id !== hovered) {
+            if (id !== hovered || l !== hoverEdge) {
               hovered = id;
-              canvas.style.cursor = id ? "pointer" : "grab";
+              hoverEdge = l;
+              canvas.style.cursor = id || l ? "pointer" : "grab";
               requestDraw();
             }
+            showTip(e, n, l);
           },
           { signal }
         );
         canvas.addEventListener(
           "mouseleave",
           () => {
-            if (hovered) {
+            tip.hidden = true;
+            tipKey = "";
+            if (hovered || hoverEdge) {
               hovered = null;
+              hoverEdge = null;
               requestDraw();
             }
           },
@@ -1968,7 +2253,9 @@
               return;
             }
             const n = pick(e);
-            n ? select(n.id) : closePanel();
+            if (n) return select(n.id);
+            const l = pickEdge(e);
+            l ? selectEdge(l) : closePanel();
           },
           { signal }
         );
@@ -2101,6 +2388,8 @@
         const panel = d3.select("#panel");
         function select(id) {
           selected = id;
+          selectedEdge = null;
+          tip.hidden = true;
           const n = byId.get(id);
           const k = Math.max(1.6, t.k),
             wide = innerWidth > 700;
@@ -2227,8 +2516,123 @@
             r.append("div").attr("class", "c").text(`${e.n} shared sessions`);
           });
         }
+        function selectEdge(l) {
+          selected = null;
+          selectedEdge = l;
+          tip.hidden = true;
+          const [ax, ay] = spin(l.a.x, l.a.y, rotation),
+            [bx, by] = spin(l.b.x, l.b.y, rotation);
+          const wide = innerWidth > 700;
+          const target = d3.zoomIdentity
+            .translate(wide ? (W - SIDE) / 2 : W / 2, H * (wide ? 0.5 : 0.3))
+            .scale(Math.max(1.4, Math.min(3, t.k)))
+            .translate(-(ax + bx) / 2, -(ay + by) / 2);
+          (reduceMotion ? sel : sel.transition().duration(500)).call(zoom.transform, target);
+          renderEdgePanel(l);
+          requestDraw();
+        }
+        // "Why are these two connected?": the evidence behind one line on the map
+        function renderEdgePanel(l) {
+          const e = edge(l);
+          const a = l.a.id,
+            b = l.b.id;
+          document.body.classList.add("open");
+          panel.html("").classed("open", true);
+          panel
+            .append("button")
+            .attr("class", "close")
+            .attr("aria-label", "Close")
+            .text("×")
+            .on("click", closePanel);
+          panel.append("h2").text(`${a} and ${b}`);
+          const meta = panel.append("p").attr("class", "meta");
+          if (e) {
+            meta.append("span").text(`${fmt(e.n)} shared listening sessions${view ? " in " + yearOf() : ""}`);
+            const gap = data.params && data.params.gap_min;
+            meta.append("br");
+            meta
+              .append("span")
+              .text(
+                `You played both in the same sitting${gap ? ` (a sitting ends after a ${gap}-minute pause)` : ""}.`
+              );
+          } else {
+            meta
+              .append("span")
+              .text(`These two are not connected in ${yearOf()}. Choose another year or All time.`);
+          }
+          if (e) {
+            const maxS = d3.max(viewEdges, (d) => d.e.s) || 1;
+            const rank = (id, other) => {
+              const list = nbr
+                .get(id)
+                .slice()
+                .sort((x, y) => y.s - x.s);
+              return `#${list.findIndex((x) => x.id === other) + 1} of ${list.length} for ${id}`;
+            };
+            panel.append("h3").text("Connection strength");
+            panel
+              .append("div")
+              .attr("class", "bar")
+              .append("i")
+              .style("width", (100 * e.s) / maxS + "%")
+              .style("background", "var(--accent)");
+            panel
+              .append("p")
+              .attr("class", "meta")
+              .text(
+                `${Math.round((100 * e.s) / maxS)}% of the strongest connection here. ${rank(a, b)}, ${rank(b, a)}.`
+              );
+          }
+          if (mode.isMix && l.u) {
+            panel.append("h3").text("Who shares them (all time)");
+            const box = panel.append("div").attr("class", "who"),
+              mx = d3.max(mode.users, (u) => l.u[u] || 0) || 1;
+            mode.users.forEach((u, i) => {
+              const r = box.append("div").attr("class", "wr");
+              r.append("span").attr("class", "dot").style("background", userColor(i));
+              r.append("span").attr("class", "wn").text(u);
+              r.append("span")
+                .attr("class", "bar2")
+                .append("i")
+                .style("width", (100 * (l.u[u] || 0)) / mx + "%")
+                .style("background", userColor(i));
+              r.append("span")
+                .attr("class", "wh")
+                .text(fmt(l.u[u] || 0));
+            });
+          }
+          if (years.length) {
+            panel.append("h3").text("Shared sessions by year");
+            const box = panel.append("div").attr("class", "eh"),
+              mx = d3.max(years, (y) => l.y[y] || 0) || 1;
+            years.forEach((y, i) => {
+              const n = l.y[y] || 0;
+              const row = box
+                .append("button")
+                .attr("type", "button")
+                .attr("class", "yr" + (view === i + 1 ? " on" : ""))
+                .attr("aria-label", `${y}: ${n} shared sessions`)
+                .on("click", () => showYear(i + 1));
+              row.append("span").text(y);
+              row
+                .append("span")
+                .attr("class", "bar2")
+                .append("i")
+                .style("width", (100 * n) / mx + "%");
+              row.append("em").text(n);
+            });
+          }
+          const ends = panel.append("div").attr("class", "ends");
+          for (const id of [a, b])
+            ends
+              .append("button")
+              .attr("type", "button")
+              .text(`Open ${id}`)
+              .on("click", () => select(id));
+        }
         function closePanel() {
           selected = null;
+          selectedEdge = null;
           document.body.classList.remove("open");
           panel.classed("open", false);
           requestDraw();
@@ -2294,17 +2698,108 @@
             { signal }
           );
         });
-        d3.select("#names")
-          .selectAll("option")
-          .data(nodes.map((n) => n.id).sort())
-          .join("option")
-          .attr("value", (d) => d);
-        document.getElementById("search").addEventListener(
-          "change",
+        // ---- search: type to filter, arrow keys + Enter or a click to pick ----
+        const input = document.getElementById("search"),
+          list = document.getElementById("results");
+        const fold = (s) =>
+          s
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase(); // "beyonce" finds Beyoncé
+        const index = nodes.map((n) => ({ n, key: fold(n.id) }));
+        let found = [],
+          active = -1;
+        function runSearch(q) {
+          q = fold(q.trim());
+          if (!q) return [];
+          const starts = [],
+            within = [];
+          for (const e of index) {
+            const i = e.key.indexOf(q);
+            if (i < 0) continue;
+            (i === 0 || e.key[i - 1] === " " ? starts : within).push(e); // word starts rank first
+          }
+          const byHours = (x, y) => y.n.hours - x.n.hours;
+          return [...starts.sort(byHours), ...within.sort(byHours)].slice(0, 8);
+        }
+        function renderResults() {
+          list.replaceChildren();
+          const q = fold(input.value.trim());
+          found.forEach((e, i) => {
+            const li = document.createElement("li");
+            li.id = "res" + i;
+            li.dataset.i = i;
+            li.setAttribute("role", "option");
+            li.setAttribute("aria-selected", String(i === active));
+            if (hoursIn(e.n) === 0) li.className = "off"; // not played in the year being viewed
+            const name = document.createElement("span"),
+              at = e.key.indexOf(q);
+            if (at >= 0 && e.key.length === e.n.id.length) {
+              const mark = document.createElement("mark");
+              mark.textContent = e.n.id.slice(at, at + q.length);
+              name.append(e.n.id.slice(0, at), mark, e.n.id.slice(at + q.length));
+            } else name.textContent = e.n.id;
+            const sub = document.createElement("small");
+            sub.textContent = `${hrs1(e.n.hours)} h`;
+            li.append(name, sub);
+            list.appendChild(li);
+          });
+          list.hidden = !found.length;
+          input.setAttribute("aria-expanded", String(!list.hidden));
+          if (active >= 0) input.setAttribute("aria-activedescendant", "res" + active);
+          else input.removeAttribute("aria-activedescendant");
+        }
+        function choose(e) {
+          input.value = e.n.id;
+          found = [];
+          active = -1;
+          renderResults();
+          input.blur();
+          select(e.n.id);
+        }
+        const open = () => {
+          found = runSearch(input.value);
+          active = found.length ? 0 : -1;
+          renderResults();
+        };
+        input.addEventListener("input", open, { signal });
+        input.addEventListener("focus", () => input.value && open(), { signal });
+        input.addEventListener(
+          "blur",
+          () => {
+            found = [];
+            active = -1;
+            renderResults();
+          },
+          { signal }
+        );
+        input.addEventListener(
+          "keydown",
           (e) => {
-            const hit = [...byId.keys()].find((k) => k.toLowerCase() === e.target.value.trim().toLowerCase());
-            // ignore a repeat of the artist that is already open (the browser re-fires "change" when the box loses focus)
-            if (hit && hit !== selected) select(hit);
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              if (!found.length) return;
+              e.preventDefault();
+              active = (active + (e.key === "ArrowDown" ? 1 : -1) + found.length) % found.length;
+              renderResults();
+              list.children[active].scrollIntoView({ block: "nearest" });
+            } else if (e.key === "Enter" && active >= 0) {
+              e.preventDefault();
+              choose(found[active]);
+            } else if (e.key === "Escape" && found.length) {
+              e.stopPropagation(); // closes the list only, not the side panel
+              found = [];
+              active = -1;
+              renderResults();
+            }
+          },
+          { signal }
+        );
+        list.addEventListener("pointerdown", (e) => e.preventDefault(), { signal }); // keep focus so the click lands
+        list.addEventListener(
+          "click",
+          (e) => {
+            const li = e.target.closest("li");
+            if (li) choose(found[+li.dataset.i]);
           },
           { signal }
         );
@@ -2441,7 +2936,20 @@
           // funnel: width follows hours (square-root scale so one huge artist doesn't flatten the rest)
           const fs = d3.select("#rcFunnel");
           fs.selectAll("*").remove();
-          const rows = v.top_artists.slice(0, 8),
+          const hasAlbums = !!(v.top_albums && v.top_albums.length);
+          const lens = hasAlbums ? LENS : "artists";
+          const lensBox = document.getElementById("rcLens");
+          lensBox.hidden = !hasAlbums;
+          lensBox.querySelectorAll("input").forEach((r) => {
+            r.checked = r.value === lens;
+          });
+          document.getElementById("rcFunnelTitle").textContent =
+            lens === "albums" ? "Top albums by hours" : "Top artists by hours";
+          const rows = (
+              lens === "albums"
+                ? v.top_albums.map((x) => ({ a: x.al, sub: x.a, h: x.h, p: x.p }))
+                : v.top_artists
+            ).slice(0, 8),
             n = rows.length;
           if (n) {
             const Wd = 420,
@@ -2464,7 +2972,7 @@
                   `${cx - w0 / 2},${y0} ${cx + w0 / 2},${y0} ${cx + w1 / 2},${y0 + rh} ${cx - w1 / 2},${y0 + rh}`
                 );
               const max = Math.max(6, Math.floor(w0 / 8));
-              const name = r.a.length > max ? r.a.slice(0, max - 1) + "…" : r.a;
+              const name = shorten(r.a, max);
               g.append("text")
                 .attr("x", cx)
                 .attr("y", y0 + rh / 2 - 3)
@@ -2480,8 +2988,14 @@
                 .attr("fill", textOn(col))
                 .attr("fill-opacity", 0.85)
                 .attr("font-size", 11)
-                .text(`${fmt(r.h)} hours`);
-              g.append("title").text(`${r.a}: ${fmt(r.h)} hours, ${fmt(r.p)} plays`);
+                .text(
+                  lens === "albums"
+                    ? shorten(`${r.sub}, ${fmt(r.h)} h`, Math.floor(w0 / 6.2))
+                    : `${fmt(r.h)} hours`
+                );
+              g.append("title").text(
+                `${r.a}${lens === "albums" ? " by " + r.sub : ""}: ${fmt(r.h)} hours, ${fmt(r.p)} plays`
+              );
               if (animate)
                 g.transition()
                   .delay(i * 70)
@@ -2568,6 +3082,17 @@
           const note = notes.join(" ");
           document.getElementById("rcNote").textContent = note;
         }
+        const shorten = (s, max) => (s.length > max ? s.slice(0, Math.max(1, max - 1)) + "…" : s);
+        document.querySelectorAll("#rcLens input").forEach((r) =>
+          r.addEventListener(
+            "change",
+            () => {
+              LENS = r.value;
+              renderRecap();
+            },
+            { signal }
+          )
+        );
         function openRecap() {
           if (!recap) return;
           recapOpen = true;

@@ -1,13 +1,13 @@
 {
   "user": "yoblet707",
-  "raw_rows": 69647,
-  "music_rows": 69647,
-  "kept_rows": 20587,
+  "raw_rows": 43630,
+  "music_rows": 43630,
+  "kept_rows": 20508,
   "min_seconds": 30,
-  "artists": 2163,
-  "tracks": 4657,
-  "albums": 3381,
-  "hours": 1013.4,
+  "artists": 2162,
+  "tracks": 4647,
+  "albums": 3376,
+  "hours": 1009.6,
   "first_play": "2020-11-29T21:42:41+00:00",
   "last_play": "2026-12-07T13:23:22+00:00"
 }
