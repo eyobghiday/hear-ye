@@ -23,6 +23,7 @@ FILES = ("network.json", "recap.json")  # the only file names that can ever be p
 
 
 def public_recap(recap, keep_details):
+    keep_details = 1
     if keep_details:
         return recap
     recap.pop("tz", None)

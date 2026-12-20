@@ -4,22 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hear-Ye</title>
-    <meta
-      name="description"
-      content="An interactive map of how my Spotify listening connects: artists linked by the sessions they share, a timeline of how my taste changed, yearly recaps and a built-in player."
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Hear-Ye: my listening, mapped" />
-    <meta
-      property="og:description"
-      content="Artists linked by the sessions they share, a timeline of how taste changed, and yearly recaps."
-    />
-    <meta property="og:url" content="https://hear-ye.eyobghiday.com/" />
-    <meta name="theme-color" content="#0b1720" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b1720'/%3E%3Ccircle cx='11' cy='12' r='4' fill='%235ee6b0'/%3E%3Ccircle cx='21' cy='20' r='6' fill='%234fb3bf'/%3E%3C/svg%3E"
-    />
     <script>
       // Apply a saved light theme before the first paint so the page doesn't flash dark.
       try {
@@ -53,9 +37,8 @@
         --tl: 96px; /* room the timeline bar takes at the bottom left */
         --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
       }
-      body.no-player,
-      body.player-free {
-        --dock: 0px; /* the player is hidden or moved away, so the panel may use the full height */
+      body.no-player {
+        --dock: 0px;
       }
       :root[data-theme="light"] {
         color-scheme: light;
@@ -107,47 +90,11 @@
         justify-content: space-between;
         gap: 12px;
       }
-      .tools {
+
+      .brand-actions {
         display: flex;
+        align-items: center;
         gap: 6px;
-      }
-      #about {
-        position: fixed;
-        inset: auto;
-        top: 62px;
-        left: var(--gap);
-        z-index: 9;
-        margin: 0;
-        width: min(310px, calc(100vw - 2 * var(--gap)));
-        padding: 18px 20px 16px;
-        color: var(--ink);
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        font-size: 13px;
-        line-height: 1.5;
-      }
-      #about h2 {
-        margin: 0 0 8px;
-        font-size: 18px;
-        font-weight: 800;
-      }
-      #about p {
-        margin: 0 0 10px;
-        color: var(--muted);
-      }
-      #about .links {
-        display: flex;
-        gap: 16px;
-        margin: 12px 0 0;
-        padding: 0;
-        list-style: none;
-      }
-      #about a {
-        color: var(--ink);
-      }
-      #about a:hover {
-        color: var(--accent);
       }
       .icon-btn {
         flex: none;
@@ -163,6 +110,106 @@
         cursor: pointer;
       }
       .icon-btn:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .about-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .about-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(5, 10, 14, 0.72);
+        backdrop-filter: blur(4px);
+      }
+
+      .about-card {
+        position: relative;
+        width: min(420px, 90vw);
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+      }
+
+      .about-mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 14px;
+        border: 1px solid var(--accent);
+        border-radius: 50%;
+        color: var(--accent);
+        font-weight: 800;
+        font-size: 18px;
+      }
+
+      .about-card h2 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 800;
+      }
+
+      .about-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .about-links {
+        display: flex;
+        gap: 16px;
+        margin-top: 20px;
+      }
+
+      .about-links a {
+        color: var(--link);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .about-links a:hover {
+        color: var(--accent);
+        text-decoration: underline;
+      }
+
+      .about-credit {
+        margin-top: 24px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .about-close {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: none;
+        color: var(--ink);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .about-close:hover {
         color: var(--accent);
         border-color: var(--accent);
       }
@@ -325,6 +372,87 @@
       .hdr input[type="text"]:focus {
         border-color: var(--accent);
       }
+      .search-results {
+        position: relative;
+        margin-top: 5px;
+        max-height: 280px;
+        overflow: auto;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgba(0,0,0,.18);
+        z-index: 7;
+      }
+      .search-result {
+        display: block;
+        width: 100%;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        text-align: left;
+        padding: 8px 10px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .search-result:hover, .search-result.active {
+        background: var(--bg);
+      }
+      .search-result small {
+        display: block;
+        margin-top: 1px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .map-tip {
+        position: fixed;
+        z-index: 7;
+        pointer-events: none;
+        min-width: 150px;
+        max-width: 260px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--dark);
+        color: #e8f1f3;
+        box-shadow: 0 8px 24px rgba(0,0,0,.2);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .map-tip strong {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 2px;
+      }
+      .rc-view {
+        display: inline-flex;
+        gap: 3px;
+        margin: 0 0 20px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--bg);
+      }
+      .rc-view-btn {
+        border: 0;
+        border-radius: 7px;
+        padding: 6px 12px;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .rc-view-btn.active {
+        background: var(--panel);
+        color: var(--ink);
+        box-shadow: 0 1px 4px rgba(0,0,0,.12);
+      }
+      .rc-view-btn:disabled {
+        opacity: .42;
+        cursor: not-allowed;
+      }
       :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
@@ -413,12 +541,6 @@
         margin: 0;
         accent-color: var(--accent);
       }
-      .ticks b {
-        font-weight: inherit;
-      }
-      .ticks .y2 {
-        display: none; /* short years ('21) are shown on phones */
-      }
       .ticks {
         display: flex;
         justify-content: space-between;
@@ -435,7 +557,8 @@
       .tl-note {
         position: absolute;
         left: 18px;
-        bottom: var(--tl);
+        /* bottom: var(--tl); */
+        bottom: calc(var(--tl) - 9px);
         z-index: 2;
         max-width: calc(100vw - var(--col) - 4 * var(--gap));
         font-size: 11px;
@@ -672,18 +795,7 @@
       .act:focus-visible::after {
         opacity: 1;
       }
-      @media (min-width: 701px) {
-        .pl-head {
-          cursor: grab;
-          touch-action: none;
-          user-select: none;
-        }
-      }
       @media (hover: none) {
-        .act {
-          width: 34px;
-          height: 34px; /* easier to tap */
-        }
         .acts {
           position: static;
           transform: none;
@@ -872,33 +984,9 @@
         body.open .timeline {
           bottom: calc(var(--dock) + 2 * var(--gap) + 44dvh);
         }
-        .timeline {
-          flex-wrap: wrap;
-          row-gap: 6px;
-        }
-        .tl-main {
-          order: -1; /* the slider gets its own full-width row above the buttons */
-          flex: 1 1 100%;
-        }
-        .timeline button {
-          min-width: 0;
-          padding: 7px 14px;
-        }
         .timeline output {
-          flex: 1;
-          min-width: 0;
           font-size: 16px;
-          text-align: center;
-        }
-        .ticks .y4 {
-          display: none;
-        }
-        .ticks .y2 {
-          display: inline;
-        }
-        .toast {
-          top: var(--gap);
-          bottom: auto;
+          min-width: 70px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -908,19 +996,20 @@
       }
     </style>
   </head>
-  <body>
+  <br>
     <div class="hdr">
-      <div class="brand">
-        <h1><a href="./" style="text-decoration: none; color: inherit;">Hear-Ye</a></h1>
-        <div class="tools">
-          <button id="themeBtn" class="icon-btn" type="button"></button>
+       <div class="brand">
+  <h1>Hear-Ye</h1>
+
+      <div class="brand-actions">
+        <button id="themeBtn" class="icon-btn" type="button"></button>
+
           <button
             id="aboutBtn"
             class="icon-btn"
             type="button"
-            popovertarget="about"
             aria-label="About Hear-Ye"
-            title="About"
+            title="About Hear-Ye"
           >
             <svg
               viewBox="0 0 24 24"
@@ -930,11 +1019,11 @@
               stroke="currentColor"
               stroke-width="2"
               stroke-linecap="round"
-              stroke-linejoin="round"
               aria-hidden="true"
             >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 11v5M12 7.6v.01" />
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 11v5"></path>
+              <path d="M12 8h.01"></path>
             </svg>
           </button>
         </div>
@@ -953,10 +1042,12 @@
         aria-label="Find an artist"
         autocomplete="off"
       />
+      <div id="searchResults" class="search-results" hidden></div>
     </div>
     <canvas id="map" aria-label="Network of artists you listen to together"></canvas>
+    <div id="mapTip" class="map-tip" hidden></div>
     <div class="player" id="player" hidden>
-      <div class="pl-head" title="Drag to move. Double-click to dock.">
+      <div class="pl-head">
         <span>Spotify player</span><button id="plClose" type="button" aria-label="Close player">×</button>
       </div>
       <div id="plHost"></div>
@@ -964,8 +1055,10 @@
     <div class="toast" id="toast" role="status" hidden></div>
     <div class="legend" id="legend" aria-label="Taste clusters"></div>
     <div class="tl-note" id="tlnote" hidden>
-      Sizes are relative within each view. Rotate: Shift-drag or two-finger twist. Reset: double-click.
-    </div>
+      Sizes are relative within each view.
+      <!-- <div> Eyob Ghiday &copy;Copyright 2026. [<a href="https://github.com/eyobghiday/hear-ye" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">code</a>]</div> -->
+    </div> 
+
     <div class="timeline" id="timeline" hidden>
       <button id="play" type="button">Play</button>
       <div class="tl-main">
@@ -975,6 +1068,57 @@
       <output id="yearLabel" for="year">All time</output>
       <button id="recapBtn" type="button" hidden>Recap</button>
     </div>
+      <div class="about-modal" id="aboutModal" hidden>
+  <div class="about-backdrop" id="aboutBackdrop"></div>
+
+  <div
+    class="about-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="aboutTitle"
+  >
+    <button
+      class="about-close"
+      id="aboutClose"
+      type="button"
+      aria-label="Close About"
+    >
+      ×
+    </button>
+
+    <div class="about-mark">i</div>
+
+    <h2 id="aboutTitle">About Hear-Ye</h2>
+
+    <p>
+      Hear-Ye is an interactive visualization of Spotify listening history,
+      showing the artists and musical connections that emerge from what you
+      listen to over time.
+    </p>
+
+    <div class="about-links">
+      <a
+        href="https://github.com/eyobghiday/hear-ye"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Source Code: GitHub
+      </a>
+
+      <!-- <a
+        href="https://www.spotify.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Spotify
+      </a> -->
+    </div>
+
+    <div class="about-credit">
+      Eyob Ghiday · © 2026
+    </div>
+  </div>
+</div>
     <div class="recap" id="recap" hidden role="dialog" aria-modal="true" aria-labelledby="rcTitle">
       <div class="rc-card">
         <button class="close" id="rcClose" type="button" aria-label="Close recap">×</button>
@@ -984,10 +1128,15 @@
           <button class="rc-nav" id="rcNext" type="button" aria-label="Next year">›</button>
         </div>
         <div class="rc-stats" id="rcStats"></div>
+        <div class="rc-view" id="rcView" role="tablist" aria-label="Recap view">
+          <button type="button" class="rc-view-btn active" data-recap-view="artists" role="tab" aria-selected="true">Artists</button>
+          <button type="button" class="rc-view-btn" data-recap-view="albums" role="tab" aria-selected="false" disabled title="Album recap data is not included in this build yet">Albums</button>
+        </div>
         <div class="rc-grid">
           <section>
-            <h3>Top artists by hours</h3>
+            <h3 id="rcFunnelTitle">Top artists by hours</h3>
             <svg id="rcFunnel" role="img" aria-label="Funnel of your top artists by hours"></svg>
+            <p id="rcAlbumNote" class="rc-note" hidden></p>
           </section>
           <section>
             <h3>When you listen</h3>
@@ -1003,24 +1152,7 @@
     <aside class="panel" id="panel" aria-live="polite"></aside>
     <div class="msg" id="msg" hidden></div>
 
-    <div id="about" popover role="dialog" aria-labelledby="aboutTitle">
-      <h2 id="aboutTitle">About</h2>
-      <p>
-        Hear-Ye turns your Spotify history into a map of your musical journey—connecting artists you listened to together and revealing how your listening changes across time.
-      </p>
-      <!-- <p>Not affiliated with or endorsed by Spotify. Songs play through Spotify’s embedded player.</p> -->
-      <p>© 2026 Eyob Ghiday</p>
-      <ul class="links">
-        <li>
-          <a href="https://github.com/eyobghiday/hear-ye" target="_blank" rel="noopener noreferrer"
-            >Source code: GitHub</a
-          >
-        </li>
-        <!-- <li><a href="https://eyobghiday.com" target="_blank" rel="noopener noreferrer">Portfolio</a></li> -->
-      </ul>
-    </div>
-
-    <script src="vendor/d3.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
     <script>
       const COLORS = ["#4fb3bf", "#e0a458", "#9b8be0", "#6fcf97", "#e07a9b", "#6ea8fe", "#d4d46a", "#d98a5f"];
       const OTHER = "#7d8f9b";
@@ -1031,10 +1163,12 @@
         MOUNT = null,
         COLORBY = "who";
       const DATA = new Map();
-      // Public data lives in data/ next to this page: data/users.json and data/<user>/network.json, recap.json.
-      const pathsFor = (file, u) => (u ? [`data/${encodeURIComponent(u)}/${file}`] : [`data/${file}`]);
+      // data/processed/<user>/file.json locally, data/<user>/file.json when published; flat paths if no user is known
+      const pathsFor = (file, u) =>
+        u
+          ? [`data/processed/${encodeURIComponent(u)}/${file}`, `data/${encodeURIComponent(u)}/${file}`]
+          : [`data/processed/${file}`, `data/${file}`, file];
       const SIDE = 376; // right column width + margins, in px
-      const INTRO = { done: false, stepMs: 700 }; // the timeline replays once per page load
       const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       const HEAT = d3.interpolateRgbBasis(["#26466d", "#3f6fb5", "#7a6fd6", "#d86aa5", "#f2a65a", "#ffe08a"]);
@@ -1049,7 +1183,7 @@
       }
       async function start() {
         let users = [];
-        for (const p of ["data/users.json"]) {
+        for (const p of ["data/processed/users.json", "data/users.json"]) {
           try {
             const r = await fetch(p);
             if (r.ok) {
@@ -1120,73 +1254,6 @@
           if (USERS.length > 1) history.replaceState(null, "", "?user=" + encodeURIComponent(id));
         } catch (e) {}
         init(data, { id, isMix, users: isMix ? USERS.map((u) => u.id) : [id] });
-      }
-
-      // ---- recap data: one file per person; the Mix recap is merged here from theirs ----
-      const RECAPS = new Map();
-      function loadRecapFor(u) {
-        if (!RECAPS.has(u))
-          RECAPS.set(
-            u,
-            load(pathsFor("recap.json", u)).catch((e) => {
-              RECAPS.delete(u);
-              throw e;
-            })
-          );
-        return RECAPS.get(u);
-      }
-      function loadRecap(mode) {
-        if (!mode.isMix) return loadRecapFor(mode.id);
-        return Promise.allSettled(mode.users.map(loadRecapFor)).then((results) => {
-          const found = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
-          if (!found.length) throw new Error("no recap");
-          return mixRecap(found);
-        });
-      }
-      // Hours, plays and the hour-of-day clock add up exactly. The top lists are ranked from everyone's top lists.
-      function mixRecap(list) {
-        const round1 = (x) => Math.round(x * 10) / 10;
-        const views = {};
-        for (const key of new Set(list.flatMap((r) => Object.keys(r.views)))) {
-          const artists = new Map(),
-            tracks = new Map(),
-            byHour = Array(24).fill(0);
-          let hours = 0,
-            plays = 0,
-            busiest = null;
-          for (const v of list.map((r) => r.views[key]).filter(Boolean)) {
-            hours += v.hours;
-            plays += v.plays;
-            v.by_hour.forEach((c, i) => (byHour[i] += c));
-            for (const a of v.top_artists) {
-              const m = artists.get(a.a) || { a: a.a, h: 0, p: 0 };
-              m.h += a.h;
-              m.p += a.p;
-              artists.set(a.a, m);
-            }
-            for (const t of v.top_tracks) {
-              const k = t.id || t.a + "|" + t.t;
-              const m = tracks.get(k) || { ...t, p: 0 };
-              m.p += t.p;
-              tracks.set(k, m);
-            }
-            if (v.busiest_day && (!busiest || v.busiest_day.h > busiest.h)) busiest = v.busiest_day;
-          }
-          views[key] = {
-            mix: true,
-            hours: round1(hours),
-            plays,
-            top_artists: [...artists.values()]
-              .map((a) => ({ ...a, h: round1(a.h) }))
-              .sort((a, b) => b.h - a.h)
-              .slice(0, 8),
-            top_tracks: [...tracks.values()].sort((a, b) => b.p - a.p).slice(0, 5),
-            by_hour: byHour,
-            busiest_day: busiest,
-          };
-        }
-        const zones = [...new Set(list.map((r) => r.tz).filter(Boolean))];
-        return { tz: zones.length === 1 ? zones[0] : null, mixedTz: zones.length > 1, views };
       }
 
       // ---- mix: merge everyone's networks into one (artists by name, sessions and hours added up) ----
@@ -1282,7 +1349,28 @@
         applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light", true);
       });
       applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark", false);
+      // ---- About dialog ----
+      document.getElementById("aboutBtn").addEventListener("click", () => {
+        document.getElementById("aboutModal").hidden = false;
+        document.getElementById("aboutClose").focus();
+      });
 
+      document.getElementById("aboutClose").addEventListener("click", () => {
+        document.getElementById("aboutModal").hidden = true;
+        document.getElementById("aboutBtn").focus();
+      });
+
+      document.getElementById("aboutBackdrop").addEventListener("click", () => {
+        document.getElementById("aboutModal").hidden = true;
+        document.getElementById("aboutBtn").focus();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !document.getElementById("aboutModal").hidden) {
+          document.getElementById("aboutModal").hidden = true;
+          document.getElementById("aboutBtn").focus();
+        }
+      });
       // ---- small message at the bottom of the screen ----
       let toastTimer = 0;
       function toast(msg) {
@@ -1457,90 +1545,6 @@
       }
       document.getElementById("plClose").addEventListener("click", closePlayer);
 
-      // ---- player: drag it by its title bar (desktop); double-click the bar to dock it again ----
-      (function initPlayerDrag() {
-        const KEY = "hearYePlayerPos";
-        const dock = document.getElementById("player"),
-          bar = dock.querySelector(".pl-head");
-        const css = getComputedStyle(document.documentElement);
-        const size = () => [
-          parseFloat(css.getPropertyValue("--col")) || 340,
-          parseFloat(css.getPropertyValue("--plh")) || 110,
-        ];
-        const isPhone = () => matchMedia("(max-width: 700px)").matches;
-        let grab = null;
-
-        function place(x, y) {
-          const [w, h] = size();
-          x = Math.min(Math.max(8, x), Math.max(8, innerWidth - w - 8));
-          y = Math.min(Math.max(8, y), Math.max(8, innerHeight - h - 8));
-          Object.assign(dock.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
-          document.body.classList.add("player-free");
-          return { x, y };
-        }
-        function redock() {
-          dock.removeAttribute("style");
-          document.body.classList.remove("player-free");
-          try {
-            localStorage.removeItem(KEY);
-          } catch (e) {}
-        }
-        function saved() {
-          try {
-            const s = JSON.parse(localStorage.getItem(KEY));
-            return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null;
-          } catch (e) {
-            return null;
-          }
-        }
-        function sync() {
-          if (isPhone()) {
-            dock.removeAttribute("style"); // phones always keep the full-width dock
-            document.body.classList.remove("player-free");
-            return;
-          }
-          const free = document.body.classList.contains("player-free");
-          const s = free ? { x: parseFloat(dock.style.left), y: parseFloat(dock.style.top) } : saved();
-          if (s) place(s.x, s.y);
-        }
-
-        bar.addEventListener("pointerdown", (e) => {
-          if (e.target.closest("button") || isPhone()) return;
-          const r = dock.getBoundingClientRect();
-          grab = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-          bar.setPointerCapture(e.pointerId);
-        });
-        bar.addEventListener("pointermove", (e) => {
-          if (grab) place(e.clientX - grab.dx, e.clientY - grab.dy);
-        });
-        const drop = () => {
-          if (!grab) return;
-          grab = null;
-          try {
-            localStorage.setItem(
-              KEY,
-              JSON.stringify({ x: parseFloat(dock.style.left), y: parseFloat(dock.style.top) })
-            );
-          } catch (e) {}
-        };
-        bar.addEventListener("pointerup", drop);
-        bar.addEventListener("pointercancel", drop);
-        bar.addEventListener("dblclick", (e) => {
-          if (!e.target.closest("button")) redock();
-        });
-        window.addEventListener("resize", sync);
-        sync();
-      })();
-
-      // ---- About popover: browsers without the popover attribute get a simple toggle ----
-      if (!("popover" in HTMLElement.prototype)) {
-        const about = document.getElementById("about");
-        about.hidden = true;
-        document.getElementById("aboutBtn").addEventListener("click", () => {
-          about.hidden = !about.hidden;
-        });
-      }
-
       // Shows a random favorite in the player on load (weighted by plays), unless it was closed.
       function preloadPlayer(nodes) {
         if (PLAYER.ctl || PLAYER.starting || PLAYER.dismissed) return;
@@ -1571,7 +1575,7 @@
         const m = document.getElementById("msg");
         m.hidden = false;
         m.innerHTML =
-          "<div>Could not load <code>data/</code>.<br>Run <code>python src/publish.py</code>, then start a local server with <code>python -m http.server --directory docs</code> and open <code>http://localhost:8000/</code>.</div>";
+          "<div>Could not load <code>network.json</code>.<br>Run <code>python src/build_network.py</code> (with <code>--user NAME</code> if you have several people), then start a local server from the project folder with <code>python -m http.server</code> and open <code>http://localhost:8000/</code>.</div>";
         document.getElementById("count").textContent = "No data loaded";
       });
 
@@ -1685,17 +1689,9 @@
           W = innerWidth,
           H = innerHeight,
           t = d3.zoomIdentity;
-        let rotation = 0; // radians, applied around the map's center
         const [bx0, bx1] = d3.extent(nodes, (n) => n.x),
           [by0, by1] = d3.extent(nodes, (n) => n.y);
         const hub = { x: (bx0 + bx1) / 2, y: (by0 + by1) / 2 };
-        const spin = (x, y, a) => {
-          const c = Math.cos(a),
-            s = Math.sin(a),
-            dx = x - hub.x,
-            dy = y - hub.y;
-          return [hub.x + c * dx - s * dy, hub.y + s * dx + c * dy];
-        };
         function resize() {
           dpr = window.devicePixelRatio || 1;
           W = innerWidth;
@@ -1826,10 +1822,6 @@
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           ctx.setTransform(dpr * t.k, 0, 0, dpr * t.k, dpr * t.x, dpr * t.y);
-          ctx.save();
-          ctx.translate(hub.x, hub.y);
-          ctx.rotate(rotation);
-          ctx.translate(-hub.x, -hub.y);
           const f = hovered || selected;
           const near = f ? new Set([f, ...nbr.get(f).map((e) => e.id)]) : null;
           const cdim = (id) =>
@@ -1841,8 +1833,10 @@
             let a = 0.09 + e.s * 0.66;
             if (cdim(l.a.id) || cdim(l.b.id)) a *= 0.07;
             if (f && l.a.id !== f && l.b.id !== f) a *= 0.07;
+            const isEdgeSelected = selectedEdgeKey === edgeKey(l);
+            if (isEdgeSelected) a = Math.min(1, a + 0.35);
             ctx.globalAlpha = a;
-            ctx.lineWidth = 0.5 + e.s * 3;
+            ctx.lineWidth = isEdgeSelected ? 2.4 / t.k : 0.5 + e.s * 3;
             ctx.beginPath();
             ctx.moveTo(l.a.x, l.a.y);
             ctx.lineTo(l.b.x, l.b.y);
@@ -1878,7 +1872,6 @@
               ctx.strokeStyle = linkC;
             }
           }
-          ctx.restore();
           ctx.globalAlpha = 1;
           ctx.textAlign = "center";
           ctx.textBaseline = "alphabetic";
@@ -1891,10 +1884,9 @@
             if (n.tr === 0) continue;
             const show = labelSet.has(n.id) || n.id === selected || (near && near.has(n.id));
             if (!show || cdim(n.id) || (near && !near.has(n.id))) continue;
-            const [lx, ly] = spin(n.x, n.y, rotation); // labels follow their circle but stay upright
-            const y = ly - n.r - 4 / t.k;
-            ctx.strokeText(n.id, lx, y);
-            ctx.fillText(n.id, lx, y);
+            const y = n.y - n.r - 4 / t.k;
+            ctx.strokeText(n.id, n.x, y);
+            ctx.fillText(n.id, n.x, y);
           }
         }
         window.addEventListener("themechange", () => requestDraw(), { signal });
@@ -1921,8 +1913,7 @@
           );
         }
         function pick(ev) {
-          const [sx, sy] = t.invert(d3.pointer(ev, canvas));
-          const [x, y] = spin(sx, sy, -rotation); // undo the rotation so hit-testing matches the drawing
+          const [x, y] = t.invert(d3.pointer(ev, canvas));
 
           let best = null,
             bs = Infinity;
@@ -1937,114 +1928,84 @@
           }
           return best;
         }
-        canvas.addEventListener(
-          "mousemove",
-          (e) => {
-            const n = pick(e),
-              id = n ? n.id : null;
-            if (id !== hovered) {
-              hovered = id;
-              canvas.style.cursor = id ? "pointer" : "grab";
-              requestDraw();
-            }
-          },
-          { signal }
-        );
-        canvas.addEventListener(
-          "mouseleave",
-          () => {
-            if (hovered) {
-              hovered = null;
-              requestDraw();
-            }
-          },
-          { signal }
-        );
-        canvas.addEventListener(
-          "click",
-          (e) => {
-            if (spun) {
-              spun = false;
-              return;
-            }
-            const n = pick(e);
-            n ? select(n.id) : closePanel();
-          },
-          { signal }
-        );
+        let selectedEdgeKey = null;
+        const mapTip = document.getElementById("mapTip");
+        const searchResults = document.getElementById("searchResults");
 
-        // ---- rotate: Shift+drag with a mouse, or twist two fingers; double-click empty space to reset ----
-        let spun = false,
-          dragAngle = null,
-          twistAngle = null;
-        const wrap = (a) => (a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a);
-        const angleAt = (ev) => {
-          const [px, py] = d3.pointer(ev, canvas),
-            [cx, cy] = t.apply([hub.x, hub.y]);
-          return Math.atan2(py - cy, px - cx);
-        };
-        zoom.filter((e) => !e.shiftKey && (!e.ctrlKey || e.type === "wheel") && !e.button); // Shift+drag must not pan
-        canvas.addEventListener(
-          "pointerdown",
-          (e) => {
-            if (!e.shiftKey || e.pointerType === "touch") return;
-            dragAngle = angleAt(e);
-            spun = false;
-            if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
-            canvas.style.cursor = "grabbing";
-          },
-          { signal }
-        );
-        canvas.addEventListener(
-          "pointermove",
-          (e) => {
-            if (dragAngle === null) return;
-            const a = angleAt(e),
-              d = wrap(a - dragAngle);
-            rotation += d;
-            dragAngle = a;
-            if (Math.abs(d) > 0.002) spun = true;
+        const edgeKey = (l) => l.a.id + "\u0000" + l.b.id;
+        function pointToSegment(px, py, ax, ay, bx, by) {
+          const dx = bx - ax, dy = by - ay;
+          if (dx === 0 && dy === 0) return Math.hypot(px - ax, py - ay);
+          const u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+          return Math.hypot(px - (ax + u * dx), py - (ay + u * dy));
+        }
+        function pickEdge(ev) {
+          const [mx, my] = d3.pointer(ev, canvas);
+          let best = null, bd = 9;
+          for (const item of viewEdges) {
+            const a = t.apply([item.l.a.x, item.l.a.y]);
+            const b = t.apply([item.l.b.x, item.l.b.y]);
+            const d = pointToSegment(mx, my, a[0], a[1], b[0], b[1]);
+            if (d < bd) { bd = d; best = item; }
+          }
+          return best;
+        }
+        function showMapTip(html, x, y) {
+          mapTip.innerHTML = html;
+          mapTip.hidden = false;
+          const pad = 12;
+          const r = mapTip.getBoundingClientRect();
+          mapTip.style.left = Math.min(x + 14, innerWidth - r.width - pad) + "px";
+          mapTip.style.top = Math.min(y + 14, innerHeight - r.height - pad) + "px";
+        }
+        function hideMapTip() { mapTip.hidden = true; }
+
+        canvas.addEventListener("mousemove", (e) => {
+          const n = pick(e);
+          const edge = n ? null : pickEdge(e);
+          const id = n ? n.id : null;
+          const edgeId = edge ? edgeKey(edge.l) : null;
+          const hoverKey = id || edgeId;
+          if (hoverKey !== hovered) {
+            hovered = id;
+            canvas.style.cursor = hoverKey ? "pointer" : "grab";
             requestDraw();
-          },
-          { signal }
-        );
-        const endDrag = () => {
-          dragAngle = null;
+          }
+          if (n) {
+            showMapTip(
+              `<strong>${escapeHtml(n.id)}</strong><span>${fmt(n.plays)} plays · ${fmt(n.hours)} hours</span>`,
+              e.clientX, e.clientY
+            );
+          } else if (edge) {
+            showMapTip(
+              `<strong>${escapeHtml(edge.l.a.id)} ↔ ${escapeHtml(edge.l.b.id)}</strong><span>${fmt(edge.e.n)} shared sessions</span>`,
+              e.clientX, e.clientY
+            );
+          } else hideMapTip();
+        }, { signal });
+        canvas.addEventListener("mouseleave", () => {
+          hovered = null;
+          hideMapTip();
           canvas.style.cursor = "grab";
-        };
-        canvas.addEventListener("pointerup", endDrag, { signal });
-        canvas.addEventListener("pointercancel", endDrag, { signal });
-
-        // touch: listen in the capture phase so d3-zoom's own pinch handling doesn't swallow the events
-        const onTouch = (e) => {
-          if (e.target !== canvas) return;
-          if (e.touches.length !== 2) {
-            twistAngle = null;
+          requestDraw();
+        }, { signal });
+        canvas.addEventListener("click", (e) => {
+          const n = pick(e);
+          if (n) {
+            selectedEdgeKey = null;
+            select(n.id);
             return;
           }
-          const a = Math.atan2(
-            e.touches[1].clientY - e.touches[0].clientY,
-            e.touches[1].clientX - e.touches[0].clientX
-          );
-          if (twistAngle !== null) {
-            rotation += wrap(a - twistAngle);
+          const edge = pickEdge(e);
+          if (edge) {
+            selected = null;
+            selectedEdgeKey = edgeKey(edge.l);
+            renderEdgePanel(edge.l, edge.e);
             requestDraw();
+            return;
           }
-          twistAngle = a;
-        };
-        for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"])
-          document.addEventListener(type, onTouch, { capture: true, passive: true, signal });
-
-        canvas.addEventListener(
-          "dblclick",
-          (e) => {
-            if (!pick(e)) {
-              rotation = 0;
-              fit();
-            }
-          },
-          { signal }
-        );
+          closePanel();
+        }, { signal });
 
         // ---- song rows: link to the track, plus hover actions (placeholders until Spotify login exists) ----
         const ICONS = {
@@ -2101,19 +2062,20 @@
         const panel = d3.select("#panel");
         function select(id) {
           selected = id;
+          selectedEdgeKey = null;
           const n = byId.get(id);
           const k = Math.max(1.6, t.k),
             wide = innerWidth > 700;
-          const [rx, ry] = spin(n.x, n.y, rotation);
           // center in the space left of the right column when the panel is open
           const target = d3.zoomIdentity
             .translate(wide ? (W - SIDE) / 2 : W / 2, H * (wide ? 0.5 : 0.3))
             .scale(k)
-            .translate(-rx, -ry);
+            .translate(-n.x, -n.y);
           (reduceMotion ? sel : sel.transition().duration(500)).call(zoom.transform, target);
           renderPanel(id);
         }
         function renderPanel(id) {
+          selectedEdgeKey = null;
           const n = byId.get(id);
           const nb = nbr
             .get(id)
@@ -2227,8 +2189,51 @@
             r.append("div").attr("class", "c").text(`${e.n} shared sessions`);
           });
         }
+        function renderEdgePanel(l, e) {
+          const a = l.a, b = l.b;
+          const yearsSeen = years
+            .map((y) => ({ y, n: l.y[y] || 0 }))
+            .filter((d) => d.n >= 2)
+            .sort((x, y) => y.n - x.n);
+          document.body.classList.add("open");
+          panel.html("").classed("open", true);
+          panel.append("button").attr("class", "close").attr("aria-label", "Close").text("×").on("click", closePanel);
+          panel.append("h2").text("Connection");
+          panel.append("p").attr("class", "meta").text(`${a.id} ↔ ${b.id}`);
+
+          const stats = panel.append("div").attr("class", "rc-stats");
+          [[fmt(e.n), "shared sessions"], [e.s.toFixed(2), "connection strength"], [fmt(yearsSeen.length), "active years"]].forEach(([v, label]) => {
+            const d = stats.append("div"); d.append("b").text(v); d.append("span").text(label);
+          });
+
+          panel.append("h3").text(view === 0 ? "Why they are connected" : `Why they are connected in ${yearOf()}`);
+          panel.append("p").attr("class", "meta").text(
+            view === 0
+              ? `These artists appeared in the same listening sessions ${fmt(e.n)} times in the published network data. The connection is normalized against each artist's session volume.`
+              : `These artists appeared in the same listening sessions ${fmt(e.n)} times in ${yearOf()}.`
+          );
+
+          if (yearsSeen.length) {
+            panel.append("h3").text("Strongest years");
+            const max = yearsSeen[0].n || 1;
+            yearsSeen.slice(0, 8).forEach((d) => {
+              const r = panel.append("button").attr("class", "row").on("click", () => showYear(years.indexOf(d.y) + 1));
+              r.append("div").attr("class", "n").text(String(d.y));
+              r.append("div").attr("class", "bar").append("i").style("width", 100 * d.n / max + "%").style("background", "var(--accent)");
+              r.append("div").attr("class", "c").text(`${fmt(d.n)} shared sessions`);
+            });
+          }
+
+          panel.append("h3").text("Explore artists");
+          const buttons = panel.append("div");
+          [a, b].forEach((n) => {
+            buttons.append("button").attr("class", "row").on("click", () => select(n.id))
+              .append("div").attr("class", "n").text(n.id);
+          });
+        }
         function closePanel() {
           selected = null;
+          selectedEdgeKey = null;
           document.body.classList.remove("open");
           panel.classed("open", false);
           requestDraw();
@@ -2294,27 +2299,72 @@
             { signal }
           );
         });
-        d3.select("#names")
-          .selectAll("option")
-          .data(nodes.map((n) => n.id).sort())
-          .join("option")
-          .attr("value", (d) => d);
-        document.getElementById("search").addEventListener(
-          "change",
-          (e) => {
-            const hit = [...byId.keys()].find((k) => k.toLowerCase() === e.target.value.trim().toLowerCase());
-            // ignore a repeat of the artist that is already open (the browser re-fires "change" when the box loses focus)
-            if (hit && hit !== selected) select(hit);
-          },
-          { signal }
-        );
+        const search = document.getElementById("search");
+        const searchBox = document.getElementById("searchResults");
+        const artistIndex = nodes.map((n) => ({
+          name: n.id,
+          norm: n.id.toLowerCase(),
+          plays: n.plays,
+          hours: n.hours,
+        })).sort((a, b) => a.norm.localeCompare(b.norm));
+        d3.select("#names").selectAll("option").data(artistIndex).join("option").attr("value", (d) => d.name);
+        let searchHits = [], searchCursor = -1;
+        const normalizeSearch = (v) => v.trim().toLowerCase();
+        function searchArtists(q) {
+          const s = normalizeSearch(q);
+          if (!s) return [];
+          return artistIndex
+            .map((a) => ({ ...a, rank: a.norm === s ? 0 : a.norm.startsWith(s) ? 1 : a.norm.includes(s) ? 2 : 9 }))
+            .filter((a) => a.rank < 9)
+            .sort((a, b) => a.rank - b.rank || b.plays - a.plays || a.norm.localeCompare(b.norm))
+            .slice(0, 8);
+        }
+        function renderSearchResults(q) {
+          searchHits = searchArtists(q); searchCursor = -1; searchBox.innerHTML = "";
+          if (!q.trim() || !searchHits.length) { searchBox.hidden = true; return; }
+          searchHits.forEach((a, i) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "search-result"; b.dataset.index = i;
+            b.innerHTML = `<span>${escapeHtml(a.name)}</span><small>${fmt(a.plays)} plays · ${fmt(a.hours)} hours</small>`;
+            b.addEventListener("mousedown", (e) => { e.preventDefault(); chooseSearch(i); });
+            searchBox.appendChild(b);
+          });
+          searchBox.hidden = false;
+        }
+        function chooseSearch(i) {
+          const hit = searchHits[i];
+          if (!hit) return;
+          search.value = hit.name;
+          searchBox.hidden = true;
+          if (hit.name !== selected) select(hit.name);
+        }
+        search.addEventListener("input", () => renderSearchResults(search.value), { signal });
+        search.addEventListener("keydown", (e) => {
+          if (searchBox.hidden) {
+            if (e.key === "Enter") {
+              const exact = artistIndex.find((a) => a.norm === normalizeSearch(search.value));
+              if (exact) { search.value = exact.name; select(exact.name); }
+            }
+            return;
+          }
+          if (e.key === "ArrowDown") { e.preventDefault(); searchCursor = Math.min(searchCursor + 1, searchHits.length - 1); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); searchCursor = Math.max(searchCursor - 1, 0); }
+          else if (e.key === "Enter") { e.preventDefault(); chooseSearch(searchCursor < 0 ? 0 : searchCursor); return; }
+          else if (e.key === "Escape") { searchBox.hidden = true; return; }
+          searchBox.querySelectorAll(".search-result").forEach((b, i) => b.classList.toggle("active", i === searchCursor));
+        }, { signal });
+        search.addEventListener("blur", () => setTimeout(() => { searchBox.hidden = true; }, 120), { signal });
+        search.addEventListener("change", (e) => {
+          const hit = artistIndex.find((a) => a.norm === normalizeSearch(e.target.value));
+          if (hit && hit.name !== selected) select(hit.name);
+        }, { signal });
+
 
         // ---- timeline ----
         const slider = document.getElementById("year"),
           yl = document.getElementById("yearLabel");
         const playBtn = document.getElementById("play");
-        let timer = null,
-          intro = false;
+        let timer = null;
         function showYear(v) {
           slider.value = v;
           yl.textContent = v === 0 ? "All time" : years[v - 1];
@@ -2323,33 +2373,14 @@
         function stopPlay() {
           clearInterval(timer);
           timer = null;
-          intro = false;
           playBtn.textContent = "Play";
-        }
-        // Steps through the years. With `thenAll` it finishes back on "All time" (used for the intro).
-        function startPlay(ms, thenAll) {
-          if (view === 0 || view >= years.length) showYear(1);
-          playBtn.textContent = "Pause";
-          intro = thenAll;
-          timer = setInterval(() => {
-            if (view >= years.length) {
-              stopPlay();
-              if (thenAll) showYear(0);
-              return;
-            }
-            showYear(view + 1);
-          }, ms);
         }
         document.getElementById("timeline").hidden = !years.length;
         if (years.length) {
           slider.max = years.length;
           slider.value = 0;
-          // every label has a long and a short form; phones show the short one
           document.getElementById("ticks").innerHTML = ["All", ...years]
-            .map(
-              (y) =>
-                `<span><b class="y4">${y}</b><b class="y2">${y === "All" ? y : "’" + String(y).slice(2)}</b></span>`
-            )
+            .map((y) => `<span>${y}</span>`)
             .join("");
           slider.addEventListener(
             "input",
@@ -2362,44 +2393,62 @@
           playBtn.addEventListener(
             "click",
             () => {
-              if (timer) stopPlay();
-              else startPlay(1500, false);
+              if (timer) {
+                stopPlay();
+                return;
+              }
+              if (view === 0 || view >= years.length) showYear(1);
+              playBtn.textContent = "Pause";
+              timer = setInterval(() => {
+                if (view >= years.length) {
+                  stopPlay();
+                  return;
+                }
+                showYear(view + 1);
+              }, 1500);
             },
             { signal }
           );
-
-          // Once per page load: replay the years, then settle on "All time". Any click or key press cancels it.
-          if (!INTRO.done && years.length > 1 && !reduceMotion) {
-            INTRO.done = true;
-            const begin = setTimeout(() => startPlay(INTRO.stepMs, true), 700);
-            const cancel = (e) => {
-              clearTimeout(begin);
-              if (!intro) return;
-              stopPlay();
-              if (!(e.target.closest && e.target.closest("#timeline"))) showYear(0); // keep a year the person chose
-            };
-            for (const type of ["pointerdown", "keydown"])
-              document.addEventListener(type, cancel, { capture: true, once: true, signal });
-            signal.addEventListener("abort", () => clearTimeout(begin));
-          }
         }
 
         // ---- recap card: funnel of top artists + radial listening clock, both on one heat scale ----
         let recap = null,
-          recapOpen = false;
+          recapOpen = false,
+          recapView = "artists";
         const rcEl = document.getElementById("recap"),
           recapBtn = document.getElementById("recapBtn");
-        loadRecap(mode)
+        load(pathsFor("recap.json", mode.isMix ? "_mix" : mode.id))
           .then((r) => {
             recap = r;
             recapBtn.hidden = false;
+            syncRecapViewButtons();
           })
           .catch(() => {});
         const fmt = (x) => Number(x).toLocaleString();
+        const escapeHtml = (x) => String(x).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
         const hourName = (i) => (i % 12 === 0 ? 12 : i % 12) + (i < 12 ? " am" : " pm");
         const textOn = (c) => (d3.lab(c).l > 62 ? "#10202a" : "#ffffff");
         document.getElementById("rcRamp").style.background =
           "linear-gradient(90deg," + [0, 0.2, 0.4, 0.6, 0.8, 1].map((x) => HEAT(x)).join(",") + ")";
+        const recapViewButtons = document.querySelectorAll("[data-recap-view]");
+        function syncRecapViewButtons() {
+          const hasAlbums = !!(recap && recap.views && Object.values(recap.views).some((v) => Array.isArray(v.top_albums) && v.top_albums.length));
+          recapViewButtons.forEach((b) => {
+            const isAlbum = b.dataset.recapView === "albums";
+            b.disabled = isAlbum && !hasAlbums;
+            b.classList.toggle("active", b.dataset.recapView === recapView);
+            b.setAttribute("aria-selected", String(b.dataset.recapView === recapView));
+          });
+          document.getElementById("rcAlbumNote").hidden = recapView !== "albums" || hasAlbums;
+          if (!hasAlbums && recapView === "albums") recapView = "artists";
+        }
+        recapViewButtons.forEach((b) => b.addEventListener("click", () => {
+          if (b.disabled) return;
+          recapView = b.dataset.recapView;
+          syncRecapViewButtons();
+          renderRecap();
+        }, { signal }));
+        syncRecapViewButtons();
 
         function renderRecap() {
           const key = view === 0 ? "all" : String(years[view - 1]);
@@ -2408,29 +2457,12 @@
           const animate = !reduceMotion;
           document.getElementById("rcTitle").textContent = view === 0 ? "All time" : key + " in review";
 
-          const sharedArtists = () =>
-            nodes.filter(
-              (n) =>
-                mode.users.filter((u) => {
-                  const hy = (n.uh && n.uh[u]) || {};
-                  return (key === "all" ? d3.sum(Object.values(hy)) : hy[key] || 0) > 0;
-                }).length > 1
-            ).length;
-          const stats = v.mix
-            ? [
-                [fmt(v.hours), "hours"],
-                [fmt(v.plays), "plays"],
-                [fmt(sharedArtists()), "artists you share"],
-                [fmt(mode.users.length), "listeners"],
-              ]
-            : [
-                [fmt(v.hours), "hours"],
-                [fmt(v.plays), "plays"],
-                [fmt(v.artists), "artists"],
-                v.new_artists !== null
-                  ? [fmt(v.new_artists), "new to you"]
-                  : [fmt(v.tracks), "different songs"],
-              ];
+          const stats = [
+            [fmt(v.hours), "hours"],
+            [fmt(v.plays), "plays"],
+            [fmt(v.artists), "artists"],
+            v.new_artists !== null ? [fmt(v.new_artists), "new to you"] : [fmt(v.tracks), "different songs"],
+          ];
           const st = d3.select("#rcStats").html("");
           stats.forEach(([a, b]) => {
             const d = st.append("div");
@@ -2438,11 +2470,15 @@
             d.append("span").text(b);
           });
 
-          // funnel: width follows hours (square-root scale so one huge artist doesn't flatten the rest)
+          // funnel: Artists is the default. Albums use top_albums when the data build provides it.
           const fs = d3.select("#rcFunnel");
           fs.selectAll("*").remove();
-          const rows = v.top_artists.slice(0, 8),
-            n = rows.length;
+          const albumRows = Array.isArray(v.top_albums) ? v.top_albums : [];
+          const rows = recapView === "albums" ? albumRows : (v.top_artists || []);
+          const n = rows.length;
+          document.getElementById("rcFunnelTitle").textContent = recapView === "albums" ? "Top albums by hours" : "Top artists by hours";
+          document.getElementById("rcFunnel").setAttribute("aria-label", recapView === "albums" ? "Funnel of your top albums by hours" : "Funnel of your top artists by hours");
+          document.getElementById("rcAlbumNote").hidden = recapView !== "albums" || albumRows.length > 0;
           if (n) {
             const Wd = 420,
               rh = 46,
@@ -2464,7 +2500,8 @@
                   `${cx - w0 / 2},${y0} ${cx + w0 / 2},${y0} ${cx + w1 / 2},${y0 + rh} ${cx - w1 / 2},${y0 + rh}`
                 );
               const max = Math.max(6, Math.floor(w0 / 8));
-              const name = r.a.length > max ? r.a.slice(0, max - 1) + "…" : r.a;
+              const rowName = r.a || r.album || r.name || r.title || "Unknown album";
+              const name = rowName.length > max ? rowName.slice(0, max - 1) + "…" : rowName;
               g.append("text")
                 .attr("x", cx)
                 .attr("y", y0 + rh / 2 - 3)
@@ -2481,7 +2518,7 @@
                 .attr("fill-opacity", 0.85)
                 .attr("font-size", 11)
                 .text(`${fmt(r.h)} hours`);
-              g.append("title").text(`${r.a}: ${fmt(r.h)} hours, ${fmt(r.p)} plays`);
+              g.append("title").text(`${rowName}: ${fmt(r.h)} hours, ${fmt(r.p)} plays`);
               if (animate)
                 g.transition()
                   .delay(i * 70)
@@ -2555,17 +2592,18 @@
             .attr("font-size", 11)
             .text("peak hour");
 
+          if (recapView === "albums" && !albumRows.length) {
+            document.getElementById("rcAlbumNote").textContent = "Album recap is ready for album-level data, but this published recap currently contains artist-level data only.";
+          }
           const tr = d3.select("#rcTracks").html("");
-          v.top_tracks.slice(0, 5).forEach((x) => songRow(tr, x, x.a, x.p, true));
-          const notes = [];
+          v.top_tracks.forEach((x) => songRow(tr, x, x.a, x.p, true));
+          let note = `Hours of day shown in ${recap.tz}.`;
           if (v.busiest_day) {
             const dt = new Date(v.busiest_day.d + "T12:00:00");
-            const day = dt.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
-            notes.push(`Busiest day: ${day}, ${v.busiest_day.h} hours.`);
+            note =
+              `Busiest day: ${dt.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}, ${v.busiest_day.h} hours. ` +
+              note;
           }
-          if (recap.tz) notes.push(`Hours of day shown in ${recap.tz}.`);
-          else if (recap.mixedTz) notes.push("Hours of day use each person's own time zone.");
-          const note = notes.join(" ");
           document.getElementById("rcNote").textContent = note;
         }
         function openRecap() {

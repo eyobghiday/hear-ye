@@ -1,0 +1,8 @@
+{
+  "name": "hear-ye",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./doc",
+    "not_found_handling": "404-page"
+  }
+}

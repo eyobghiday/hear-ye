@@ -1,6 +1,6 @@
 # Hear-Ye
 
-Your listening history, heard visually: an interactive map of how ones Spotify listening connects, with an overview timeline and yearly recaps. It handles several listeners side by side or mixed, and has a built-in player to sample. Created out of bordem, this little fun project turns your Spotify exports into a digital print.
+Your listening history, heard visually: an interactive map of how ones Spotify listening connects, with an overview timeline and yearly recaps. It handles several listeners side by side or mixed, and has a built-in player to sample. Created out of bordem, this little fun project turns your Spotify/Apple exports into a digital print.
 
 Live: https://hear-ye.eyobghiday.com
 
@@ -24,8 +24,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Request your export at spotify.com > Account > Privacy > "Extended streaming history" and put the JSON
-files in `data/raw/spotify/<username>/`.
+Request your export by going to spotify.com > Account > Privacy > "Extended streaming history" or [here](https://www.spotify.com/us/account/privacy/https://www.spotify.com/us/account/privacy/) and put the JSON
+files in `data/raw/spotify/<username>/`. You can choose any username you'd like (be anonymous - no judging here lol). For Apple music exports refer to this [page]([https://mystats.music/guides/apple-music-history).
 
 ## Build, preview, publish
 
@@ -51,4 +51,4 @@ raw export, the play-by-play history, exact timestamps, the busiest listening da
 
 ## Contact
 
-Eyob Ghiday - Feel free to [email](mailto:eyobghiday1@gmail.com) me for any feedback or complaints. 
+Eyob Ghiday - Feel free to [email](mailto:info@eyobghiday.com) me for any feedback or complaints. 
