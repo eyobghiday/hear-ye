@@ -2,7 +2,7 @@
 
 Run from the project root:  python src/build_recap.py [--tz America/Chicago] [--user NAME | --all]
 Writes data/processed/<user>/recap.json. The page builds its Mix recap from these per-person files,
-so each keeps a longer top list (20 artists, 10 songs) than the card shows.
+so each keeps a longer top list (20 artists, 20 albums, 10 songs) than the card shows.
 Years match the network timeline (UTC); hour-of-day uses --tz so it is YOUR clock.
 """
 import argparse
@@ -23,6 +23,11 @@ def summarize(sub, first_year, year=None):
     ms = sub["ms_played"]
     arts = sub.groupby("artist").agg(ms=("ms_played", "sum"), plays=("ms_played", "size")) \
         .sort_values("ms", ascending=False).head(20)
+    albums = (
+        sub.dropna(subset=["album"]).groupby(["artist", "album"])
+        .agg(ms=("ms_played", "sum"), plays=("ms_played", "size"))
+        .sort_values("ms", ascending=False).head(20)
+    ) if "album" in sub.columns else None
     trk = sub.groupby(["artist", "track"]).agg(plays=("ms_played", "size"), id=("uri", track_id)) \
         .reset_index().sort_values("plays", ascending=False).head(10)
     by_day = sub.groupby("day")["ms_played"].sum()
@@ -33,6 +38,9 @@ def summarize(sub, first_year, year=None):
         "tracks": int(sub[["artist", "track"]].drop_duplicates().shape[0]),
         "new_artists": int((first_year[sub["artist"].unique()] == year).sum()) if year else None,
         "top_artists": [{"a": a, "h": round(float(r.ms / 3.6e6), 1), "p": int(r.plays)} for a, r in arts.iterrows()],
+        "top_albums": [] if albums is None else [
+            {"al": al, "a": a, "h": round(float(r.ms / 3.6e6), 1), "p": int(r.plays)} for (a, al), r in albums.iterrows()
+        ],
         "top_tracks": [{"t": r.track, "a": r.artist, "p": int(r.plays), "id": r.id} for r in trk.itertuples()],
         "by_hour": sub.groupby("hour").size().reindex(range(24), fill_value=0).astype(int).tolist(),
         "busiest_day": {"d": by_day.idxmax(), "h": round(float(by_day.max() / 3.6e6), 1)} if len(by_day) else None,

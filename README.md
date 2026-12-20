@@ -1,8 +1,8 @@
 # Hear-Ye
 
-Your listening history, heard visually: an interactive map of how ones Spotify listening connects, with an overview timeline and yearly recaps. It handles several listeners side by side or mixed, and has a built-in player to sample. Created out of bordem, this little fun project turns your Spotify/Apple exports into a digital print.
+Your listening history, heard visually: an interactive map of how ones Spotify/AppleMusic listening connects, with an overview timeline and yearly recaps. It handles several listeners side by side or mixed, and has a built-in player to sample. Created out of bordem, this little fun project turns your music exports into a digital print.
 
-Live: https://hear-ye.eyobghiday.com
+Try: https://hear-ye.eyobghiday.com
 
 ## How it is organized
 
@@ -25,7 +25,10 @@ pip install -r requirements.txt
 ```
 
 Request your export by going to spotify.com > Account > Privacy > "Extended streaming history" or [here](https://www.spotify.com/us/account/privacy/https://www.spotify.com/us/account/privacy/) and put the JSON
-files in `data/raw/spotify/<username>/`. You can choose any username you'd like (be anonymous - no judging here lol). For Apple music exports refer to this [page]([https://mystats.music/guides/apple-music-history).
+files in `data/raw/spotify/<username>/`. You can choose any username you'd like (be anonymous - no judging here lol). For Apple music exports refer to this [page]([https://mystats.music/guides/apple-music-history). 
+Also don't worry if you children songs  - the algo will fiter out outliers and skewed scores. 
+
+`There's no bad music, just bad litsteners!` - [Batman](https://youtube.com/watch?v=PPQbtDlMXmA&t=88s) the wise or something something [dark-side](https://youtu.be/DsC8jQXRbQE?si=B21a5lX6WqS8eGE9&t=20).
 
 ## Build, preview, publish
 
@@ -46,8 +49,8 @@ Then commit and push. GitHub Pages is set to deploy from the `main` branch, `/do
 
 `publish.py` writes only `network.json` and `recap.json` per person plus `users.json`. They contain artist names,
 hours and plays per year, each artist's top songs and which artists are heard together. They do not contain the
-raw export, the play-by-play history, exact timestamps, the busiest listening day or the time zone
-(unless you pass `--keep-details`).
+raw export, the play-by-play history, exact timestamps, the busiest listening day or the time zone.
+<!-- (unless you pass `--keep-details`). -->
 
 ## Contact
 
