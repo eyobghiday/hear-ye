@@ -185,15 +185,6 @@
         margin-bottom: 8px;
       }
       .tab {
-        position: relative;
-      }
-      .tab input,
-      .seg input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-      }
-      .tab span {
         display: flex;
         align-items: center;
         gap: 7px;
@@ -201,19 +192,64 @@
         border-radius: 999px;
         border: 1px solid var(--line);
         background: var(--panel);
+        color: var(--ink);
+        font: inherit;
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
       }
-      .tab input:checked + span {
+      .tab[aria-pressed="true"] {
         background: var(--accent);
         border-color: var(--accent);
         color: var(--on-accent);
       }
-      .tab input:focus-visible + span,
+      .seg input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tab:focus-visible,
       .seg input:focus-visible + span {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
+      }
+      #whoList {
+        position: fixed;
+        inset: auto;
+        top: 100px;
+        left: var(--gap);
+        z-index: 9;
+        margin: 0;
+        width: min(260px, calc(100vw - 2 * var(--gap)));
+        max-height: 50vh;
+        padding: 8px 10px;
+        overflow: auto;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      #whoList label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .hdr h1 a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .trk.plain .end {
+        min-width: 0;
+      }
+      .trk.plain:hover .tc,
+      .trk.plain:focus-within .tc {
+        visibility: visible;
+      }
+      .trk.plain .tc {
+        display: inline;
       }
       .seg {
         display: flex;
@@ -1050,8 +1086,7 @@
   <body>
     <div class="hdr">
       <div class="brand">
-        <h1><a href="./" style="text-decoration: none; color: inherit;">Hear-Ye</a></h1>
-
+        <h1><a href="./" id="home" title="Back to the home view">Hear-Ye</a></h1>
         <div class="tools">
           <button
             id="aboutBtn"
@@ -1080,7 +1115,7 @@
         </div>
       </div>
       <p id="count">Loading your listening map…</p>
-      <div class="tabs" id="tabs" role="radiogroup" aria-label="Whose listening" hidden></div>
+      <div class="tabs" id="tabs" role="group" aria-label="Listeners to show" hidden></div>
       <div class="seg" id="colorBy" role="radiogroup" aria-label="Color circles by" hidden>
         <label><input type="radio" name="cb" value="cluster" /><span>Clusters</span></label>
         <label><input type="radio" name="cb" value="who" /><span>Who listens</span></label>
@@ -1162,12 +1197,12 @@
         A map of how my listening connects, built from my Spotify streaming history. Artists that show up in
         the same listening sessions are linked, and the timeline and recap show how it changed over the years.
       </p>
-      <!-- <p>Not affiliated with or endorsed by Spotify. Songs play through Spotify’s embedded player.</p> -->
+      <p>Not affiliated with or endorsed by Spotify. Songs play through Spotify’s embedded player.</p>
       <p>© 2026 Eyob Ghiday</p>
       <ul class="links">
         <li>
           <a href="https://github.com/eyobghiday/hear-ye" target="_blank" rel="noopener noreferrer"
-            >Code</a
+            >Source code</a
           >
         </li>
         <li><a href="https://eyobghiday.com" target="_blank" rel="noopener noreferrer">Portfolio</a></li>
@@ -1183,7 +1218,8 @@
       const userColor = (i) => USER_COLORS[i % USER_COLORS.length];
       let USERS = [],
         MOUNT = null,
-        MIX = null,
+        MIXES = new Map(), // merged data per combination of listeners
+        SELECTED = [], // the listeners being shown
         COLORBY = "cluster",
         LENS = "artists";
       const DATA = new Map();
@@ -1197,7 +1233,7 @@
       async function load(paths) {
         for (const p of paths) {
           try {
-            const r = await fetch(p);
+            const r = await fetch(p, { cache: "no-cache" }); // always revalidate, so a new publish shows up right away
             if (r.ok) return await r.json();
           } catch (e) {}
         }
@@ -1207,7 +1243,7 @@
         let users = [];
         for (const p of ["data/users.json"]) {
           try {
-            const r = await fetch(p);
+            const r = await fetch(p, { cache: "no-cache" });
             if (r.ok) {
               users = (await r.json()).users || [];
               break;
@@ -1218,7 +1254,8 @@
           // no users.json: a single flat network.json
           DATA.set("", await load(pathsFor("network.json", "")));
           USERS = [{ id: "" }];
-          return show("");
+          SELECTED = [""];
+          return render();
         }
         await Promise.all(
           users.map(async (u) => {
@@ -1230,69 +1267,133 @@
         USERS = users.filter((u) => DATA.has(u.id));
         if (!USERS.length) throw new Error("no data");
         buildTabs();
-        const want = params.get("user");
-        const fallback = USERS.length > 1 ? "mix" : USERS[0].id;
-        return show(
-          want === "mix" && USERS.length > 1 ? "mix" : USERS.some((u) => u.id === want) ? want : fallback
-        );
+        const all = USERS.map((u) => u.id);
+        // ?user=alex or ?user=alex,sam picks listeners; nothing (or the old ?user=mix) means everyone
+        const want = (params.get("user") || "").split(",").filter((id) => all.includes(id));
+        applySelection(want.length ? want : all);
       }
 
-      // ---- tabs: switch listener without reloading ----
-      // Up to 4 listeners get chips; more than that gets a dropdown so the header never overflows.
-      const MAX_CHIPS = 4;
+      // ---- listeners: show any combination (one = that person, several = how their listening overlaps) ----
+      const MAX_CHIPS = 4; // beyond this the chips become a checklist so the header never overflows
+      const colorFor = (id) =>
+        userColor(
+          Math.max(
+            0,
+            USERS.findIndex((u) => u.id === id)
+          )
+        );
       function buildTabs() {
         const box = document.getElementById("tabs");
         box.innerHTML = "";
-        if (USERS.length < 2) {
-          box.hidden = true;
-          return;
-        }
-        const allBg = "conic-gradient(" + USERS.map((u, i) => userColor(i)).join(",") + ")";
+        box.hidden = USERS.length < 2;
+        if (box.hidden) return;
+        const allBg = "conic-gradient(" + USERS.map((u) => colorFor(u.id)).join(",") + ")";
         if (USERS.length > MAX_CHIPS) {
-          const sel = document.createElement("select");
-          sel.id = "whoSel";
-          sel.setAttribute("aria-label", "Whose listening");
-          sel.append(new Option("All listeners", "mix"), ...USERS.map((u) => new Option(u.id, u.id)));
-          sel.addEventListener("change", () => show(sel.value));
-          box.appendChild(sel);
+          const btn = document.createElement("button");
+          btn.id = "whoBtn";
+          btn.type = "button";
+          btn.className = "tab";
+          btn.setAttribute("popovertarget", "whoList");
+          const list = document.createElement("div");
+          list.id = "whoList";
+          list.setAttribute("popover", "");
+          list.setAttribute("role", "group");
+          list.setAttribute("aria-label", "Listeners to show");
+          const row = (value, text, bg) => {
+            const label = document.createElement("label"),
+              cb = document.createElement("input"),
+              dot = document.createElement("i");
+            cb.type = "checkbox";
+            cb.value = value;
+            dot.className = "dot";
+            dot.style.background = bg;
+            label.append(cb, dot, document.createTextNode(text));
+            list.appendChild(label);
+            cb.addEventListener("change", () =>
+              value === "__all"
+                ? cb.checked
+                  ? applySelection(USERS.map((u) => u.id))
+                  : syncTabs()
+                : toggleUser(value)
+            );
+          };
+          row("__all", "All listeners", allBg);
+          USERS.forEach((u) => row(u.id, u.id, colorFor(u.id)));
+          box.append(btn, list);
+          popoverFallback(btn, list);
         } else {
           const add = (id, text, bg) => {
-            const l = document.createElement("label");
-            l.className = "tab";
-            const i = document.createElement("input");
-            i.type = "radio";
-            i.name = "who";
-            i.value = id;
-            const s = document.createElement("span"),
+            const b = document.createElement("button"),
               d = document.createElement("i");
+            b.type = "button";
+            b.className = "tab";
+            b.dataset.id = id;
             d.className = "dot";
             d.style.background = bg;
-            s.append(d, document.createTextNode(text));
-            l.append(i, s);
-            box.appendChild(l);
-            i.addEventListener("change", () => {
-              if (i.checked) show(id);
-            });
+            b.append(d, document.createTextNode(text));
+            b.addEventListener("click", () =>
+              id === "__all" ? applySelection(USERS.map((u) => u.id)) : toggleUser(id)
+            );
+            box.appendChild(b);
           };
-          add("mix", "All", allBg);
-          USERS.forEach((u, i) => add(u.id, u.id, userColor(i)));
+          add("__all", "All", allBg);
+          USERS.forEach((u) => add(u.id, u.id, colorFor(u.id)));
         }
-        box.hidden = false;
       }
-      function show(id) {
-        document.querySelectorAll("#tabs input").forEach((r) => {
-          r.checked = r.value === id;
+      function syncTabs() {
+        const all = SELECTED.length === USERS.length;
+        document.querySelectorAll("#tabs .tab[data-id]").forEach((b) => {
+          b.setAttribute(
+            "aria-pressed",
+            String(b.dataset.id === "__all" ? all : SELECTED.includes(b.dataset.id))
+          );
         });
-        const whoSel = document.getElementById("whoSel");
-        if (whoSel) whoSel.value = id;
-        const isMix = id === "mix";
-        if (isMix && !MIX) MIX = buildMix(USERS.map((u) => ({ id: u.id, data: DATA.get(u.id) }))); // merged once, then reused
-        const data = isMix ? MIX : DATA.get(id);
-        try {
-          if (USERS.length > 1) history.replaceState(null, "", "?user=" + encodeURIComponent(id));
-        } catch (e) {}
-        init(data, { id, isMix, users: isMix ? USERS.map((u) => u.id) : [id] });
+        document.querySelectorAll("#whoList input").forEach((cb) => {
+          cb.checked = cb.value === "__all" ? all : SELECTED.includes(cb.value);
+        });
+        const btn = document.getElementById("whoBtn");
+        if (btn)
+          btn.textContent = all
+            ? "All listeners"
+            : SELECTED.length === 1
+              ? SELECTED[0]
+              : `${SELECTED.length} of ${USERS.length} listeners`;
       }
+      function toggleUser(id) {
+        const next = SELECTED.includes(id) ? SELECTED.filter((x) => x !== id) : [...SELECTED, id];
+        if (next.length) applySelection(next);
+        else syncTabs(); // at least one listener always stays on
+      }
+      function applySelection(ids) {
+        SELECTED = USERS.map((u) => u.id).filter((id) => ids.includes(id)); // keep a stable order
+        syncTabs();
+        render();
+      }
+      function render() {
+        const ids = SELECTED,
+          isMix = ids.length > 1,
+          key = ids.join("\u0000");
+        if (isMix && !MIXES.has(key)) MIXES.set(key, buildMix(ids.map((id) => ({ id, data: DATA.get(id) })))); // merged once per combination
+        const data = isMix ? MIXES.get(key) : DATA.get(ids[0]);
+        try {
+          const some = USERS.length > 1 && ids.length < USERS.length;
+          history.replaceState(
+            null,
+            "",
+            some ? "?user=" + ids.map(encodeURIComponent).join(",") : location.pathname
+          );
+        } catch (e) {}
+        init(data, { id: isMix ? "mix" : ids[0], isMix, users: ids });
+      }
+
+      // The title is a link to the home view. On the home view itself it reloads, so new data is fetched.
+      document.getElementById("home").addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // keep "open in new tab" working
+        if (!location.search) {
+          e.preventDefault();
+          location.reload();
+        }
+      });
 
       // ---- recap data: one file per person; the Mix recap is merged here from theirs ----
       const RECAPS = new Map();
@@ -1393,6 +1494,7 @@
                 hy: {},
                 sy: {},
                 tracks: new Map(),
+                albums: new Map(),
                 uh: {},
               };
               nodes.set(n.id, m);
@@ -1403,6 +1505,15 @@
             for (const [y, v] of Object.entries(n.hy || {})) add(m.hy, y, v);
             for (const [y, c] of Object.entries(n.sy || {})) m.sy[y] = (m.sy[y] || 0) + c;
             m.uh[uid] = n.hy || {};
+            for (const a of n.albums || []) {
+              let ma = m.albums.get(a.al);
+              if (!ma) {
+                ma = { al: a.al, p: 0, y: {} };
+                m.albums.set(a.al, ma);
+              }
+              ma.p += a.p;
+              for (const [y, c] of Object.entries(a.y || {})) ma.y[y] = (ma.y[y] || 0) + c;
+            }
             for (const t of n.tracks || []) {
               const key = t.id || t.t;
               let mt = m.tracks.get(key);
@@ -1417,7 +1528,8 @@
         nodes.forEach((m) => {
           const top = Object.entries(m.hy).sort((a, b) => b[1] - a[1])[0];
           if (top) m.peak = +top[0];
-          m.tracks = [...m.tracks.values()].sort((a, b) => b.p - a.p).slice(0, 15);
+          m.tracks = [...m.tracks.values()].sort((a, b) => b.p - a.p).slice(0, 10);
+          m.albums = [...m.albums.values()].sort((a, b) => b.p - a.p).slice(0, 3);
         });
         const links = new Map();
         for (const { id: uid, data } of sets)
@@ -1717,14 +1829,15 @@
         sync();
       })();
 
-      // ---- About popover: browsers without the popover attribute get a simple toggle ----
-      if (!("popover" in HTMLElement.prototype)) {
-        const about = document.getElementById("about");
-        about.hidden = true;
-        document.getElementById("aboutBtn").addEventListener("click", () => {
-          about.hidden = !about.hidden;
+      // ---- popovers: browsers without the popover attribute get a simple show/hide toggle ----
+      function popoverFallback(button, panelEl) {
+        if ("popover" in HTMLElement.prototype) return;
+        panelEl.hidden = true;
+        button.addEventListener("click", () => {
+          panelEl.hidden = !panelEl.hidden;
         });
       }
+      popoverFallback(document.getElementById("aboutBtn"), document.getElementById("about"));
 
       // Shows a random favorite in the player on load (weighted by plays), unless it was closed.
       function preloadPlayer(nodes) {
@@ -1930,7 +2043,7 @@
           hs.forEach((v, i) => {
             if (v <= 0) return;
             const a1 = a0 + (6.2832 * v) / tot;
-            ctx.fillStyle = userColor(i);
+            ctx.fillStyle = colorFor(mode.users[i]);
             ctx.beginPath();
             if (v === tot) ctx.arc(n.x, n.y, r, 0, 6.2832);
             else {
@@ -1978,7 +2091,9 @@
           const sharedN = mode.isMix
             ? nodes.filter((n) => n.tr > 0 && whoMap.get(n.id) === "shared").length
             : 0;
-          const extra = mode.isMix ? `, ${sharedN} heard by more than one of you` : "";
+          const extra = mode.isMix
+            ? `, ${sharedN} heard by ${mode.users.length === 2 ? "both" : "more than one"}`
+            : "";
           document.getElementById("count").textContent =
             view === 0
               ? `${nodes.length} artists, ${links.length} connections${mode.isMix ? "" : " from your sessions"}${extra}`
@@ -2448,27 +2563,29 @@
               box = panel.append("div").attr("class", "who");
             mode.users.forEach((u, i) => {
               const r = box.append("div").attr("class", "wr");
-              r.append("span").attr("class", "dot").style("background", userColor(i));
+              r.append("span").attr("class", "dot").style("background", colorFor(mode.users[i]));
               r.append("span").attr("class", "wn").text(u);
               r.append("span")
                 .attr("class", "bar2")
                 .append("i")
                 .style("width", (100 * hs[i]) / mx + "%")
-                .style("background", userColor(i));
+                .style("background", colorFor(mode.users[i]));
               r.append("span")
                 .attr("class", "wh")
                 .text(Math.round(hs[i] * 10) / 10 + " h");
             });
           }
-          if (years.length) {
+          // Only years this artist was played get a bar (empty years would be stubs and make the chart uneven).
+          // A single year would be one full-width bar that says nothing more than the hours above, so it is skipped.
+          const played = years.map((y, i) => ({ y, i, hrs: n.hy[y] || 0 })).filter((d) => d.hrs > 0);
+          if (played.length > 1) {
             const sp = panel
               .append("div")
               .attr("class", "spark")
               .attr("role", "group")
               .attr("aria-label", "Hours per year");
-            const mx = d3.max(years, (y) => n.hy[y] || 0) || 1;
-            years.forEach((y, i) => {
-              const hrs = n.hy[y] || 0;
+            const mx = d3.max(played, (d) => d.hrs) || 1;
+            played.forEach(({ y, i, hrs }) => {
               const b = sp
                 .append("button")
                 .attr("type", "button")
@@ -2484,11 +2601,37 @@
             .map((x) => ({ ...x, c: view === 0 ? x.p : (x.y && x.y[yearOf()]) || 0 }))
             .filter((x) => x.c > 0)
             .sort((a, b) => b.c - a.c)
-            .slice(0, 15);
+            .slice(0, 10);
           if (tk.length) {
             panel.append("h3").text(view === 0 ? "Most played songs" : `Most played in ${yearOf()}`);
             const list = panel.append("div").attr("class", "tracks");
             tk.forEach((x) => songRow(list, x, n.id, x.c, false));
+          }
+          const albumList = (n.albums || [])
+            .map((x) => ({ ...x, c: view === 0 ? x.p : (x.y && x.y[yearOf()]) || 0 }))
+            .filter((x) => x.c > 0)
+            .sort((a, b) => b.c - a.c)
+            .slice(0, 3);
+          if (albumList.length) {
+            panel.append("h3").text(view === 0 ? "Top albums" : `Top albums in ${yearOf()}`);
+            const box = panel.append("div").attr("class", "tracks");
+            for (const x of albumList) {
+              const row = box.append("div").attr("class", "trk plain");
+              row
+                .append("a")
+                .attr("class", "tn")
+                .attr("href", "https://open.spotify.com/search/" + encodeURIComponent(n.id + " " + x.al))
+                .attr("target", "_blank")
+                .attr("rel", "noopener noreferrer")
+                .append("span")
+                .text(x.al);
+              row
+                .append("div")
+                .attr("class", "end")
+                .append("span")
+                .attr("class", "tc")
+                .text(`${fmt(x.c)} ${x.c === 1 ? "play" : "plays"}`);
+            }
           }
           panel
             .append("h3")
@@ -2589,24 +2732,24 @@
               mx = d3.max(mode.users, (u) => l.u[u] || 0) || 1;
             mode.users.forEach((u, i) => {
               const r = box.append("div").attr("class", "wr");
-              r.append("span").attr("class", "dot").style("background", userColor(i));
+              r.append("span").attr("class", "dot").style("background", colorFor(mode.users[i]));
               r.append("span").attr("class", "wn").text(u);
               r.append("span")
                 .attr("class", "bar2")
                 .append("i")
                 .style("width", (100 * (l.u[u] || 0)) / mx + "%")
-                .style("background", userColor(i));
+                .style("background", colorFor(mode.users[i]));
               r.append("span")
                 .attr("class", "wh")
                 .text(fmt(l.u[u] || 0));
             });
           }
-          if (years.length) {
+          const together = years.map((y, i) => ({ y, i, n: l.y[y] || 0 })).filter((d) => d.n > 0);
+          if (together.length) {
             panel.append("h3").text("Shared sessions by year");
             const box = panel.append("div").attr("class", "eh"),
-              mx = d3.max(years, (y) => l.y[y] || 0) || 1;
-            years.forEach((y, i) => {
-              const n = l.y[y] || 0;
+              mx = d3.max(together, (d) => d.n) || 1;
+            together.forEach(({ y, i, n }) => {
               const row = box
                 .append("button")
                 .attr("type", "button")
@@ -2660,11 +2803,11 @@
               if (k) count[k] = (count[k] || 0) + 1;
             });
             mode.users.forEach((u, i) =>
-              items.push({ key: u, color: userColor(i), text: `Only ${u} (${count[u] || 0})` })
+              items.push({ key: u, color: colorFor(mode.users[i]), text: `Only ${u} (${count[u] || 0})` })
             );
             items.push({
               key: "shared",
-              color: "conic-gradient(" + mode.users.map((u, i) => userColor(i)).join(",") + ")",
+              color: "conic-gradient(" + mode.users.map((u, i) => colorFor(mode.users[i])).join(",") + ")",
               text: `Shared (${count.shared || 0})`,
             });
           } else
