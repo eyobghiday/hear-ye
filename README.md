@@ -1,6 +1,6 @@
 # Hear-Ye
 
-Your listening history, heard visually: an interactive map of how ones Spotify/AppleMusic listening connects, with an overview timeline and yearly recaps. It handles several listeners side by side or mixed, and has a built-in player to sample. Created out of bordem, this little fun project turns your music exports into a digital print.
+Your listening history, heard visually: an interactive map of how ones Spotify/AppleMusic listening connects, with an overview timeline and yearly recaps. It handles several listeners side by side or mixed, and has a built-in player to sample. Created out of bordem, this little fun project turns your music exports into a digital footprint.
 
 Try: https://hear-ye.eyobghiday.com
 
@@ -24,8 +24,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Request your export by going to spotify.com > Account > Privacy > "Extended streaming history" or [here](https://www.spotify.com/us/account/privacy/https://www.spotify.com/us/account/privacy/) and put the JSON
-files in `data/raw/spotify/<username>/`. You can choose any username you'd like (be anonymous - no judging here lol). For Apple music exports refer to this [page]([https://mystats.music/guides/apple-music-history). 
+Request your export by going to spotify.com > Account > Privacy > "Extended streaming history" or [here](https://www.spotify.com/us/account/privacy/) and put the JSON
+files in `data/raw/spotify/<username>/`. You can choose any username you'd like (be anonymous - no judging here lol). For Apple music exports refer to this [page](https://mystats.music/guides/apple-music-history). 
 Also don't worry if you children songs  - the algo will fiter out outliers and skewed scores. 
 
 `There's no bad music, just bad listeners!` - [Batman](https://youtube.com/watch?v=PPQbtDlMXmA&t=88s) the wise or something something [dark-side](https://youtu.be/DsC8jQXRbQE?si=B21a5lX6WqS8eGE9&t=20).

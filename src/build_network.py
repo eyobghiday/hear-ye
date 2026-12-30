@@ -11,7 +11,7 @@ session. Strength is normalized so huge artists don't connect to everything:
 
 Output: data/processed/network.json
   nodes: id, plays, hours, first/peak year, hy (hours per year), sy (sessions per year),
-        tracks (top 15 songs with plays and Spotify track id)
+        tracks (top 10 songs with plays and Spotify track id), albums (top 3 with plays)
   links: source, target, strength, shared, y (shared sessions per year)
 The web page uses the per-year numbers for its timeline slider.
 """
@@ -102,9 +102,21 @@ def run(user, args):
         per_year.setdefault((a, t), {})[str(y)] = int(n)
     top_tracks = {}
     for a, g in agg.groupby("artist"):
-        top = g.sort_values("plays", ascending=False).head(15)
+        top = g.sort_values("plays", ascending=False).head(10)
         top_tracks[a] = [{"t": r.track, "p": int(r.plays), "id": r.id, "y": per_year[(a, r.track)]}
                          for r in top.itertuples()]
+
+    # top 3 albums per artist, with plays per year (the export has album names but no album ids)
+    top_albums = {}
+    if "album" in sub.columns:
+        by_album = sub.dropna(subset=["album"]).groupby(["artist", "album"]).size()
+        by_album_year = sub.dropna(subset=["album"]).groupby(["artist", "album", "year"]).size()
+        album_years = {}
+        for (a, al, y), n in by_album_year.items():
+            album_years.setdefault((a, al), {})[str(y)] = int(n)
+        for a, g in by_album.groupby(level=0):
+            top = g.droplevel(0).sort_values(ascending=False).head(3)
+            top_albums[a] = [{"al": al, "p": int(n), "y": album_years[(a, al)]} for al, n in top.items()]
 
     nodes = []
     for a in sorted(linked, key=lambda x: -plays[x]):
@@ -112,7 +124,8 @@ def run(user, args):
                       "first": int(first_year[a]), "peak": int(peak_year[a]),
                       "hy": {str(y): float(h) for y, h in hours_year[a].items()},
                       "sy": {str(y): c for y, c in sorted(sess_y[a].items())},
-                      "tracks": top_tracks.get(a, [])})
+                      "tracks": top_tracks.get(a, []),
+                      "albums": top_albums.get(a, [])})
 
     out = {"years": sorted(int(y) for y in df["year"].unique()),
            "nodes": nodes, "links": links,
